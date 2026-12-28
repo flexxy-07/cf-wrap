@@ -2,16 +2,17 @@ import { test, expect } from '@playwright/test'
 
 test('loads the recap', async ({ page }) => {
   await page.goto('/')
+  await expect(page.locator('footer')).toHaveCount(0)
   await page.evaluate(()=>document.fonts.ready)
   await page.screenshot({path:test.info().outputPath('home.png')})
   await expect(page.getByText('Your year in wrong answers.')).toBeVisible()
 })
-async function mock(page) {
+async function mock(page, rated=false) {
   await page.route('https://codeforces.com/api/**',route=>{
     const time = new Date(2026,5,1).getTime()/1000
     const problem = {contestId:17,index:'A',name:'Sample',tags:['dp'],rating:1800}
     const result = route.request().url().includes('user.status') ?
-      ['TIME_LIMIT_EXCEEDED',route.request().url().includes('rival')?'WRONG_ANSWER':'OK'].map((verdict,i)=>({verdict,problem,creationTimeSeconds:time+i*864000})) : []
+      ['TIME_LIMIT_EXCEEDED',route.request().url().includes('rival')?'WRONG_ANSWER':'OK'].map((verdict,i)=>({verdict,problem,creationTimeSeconds:time+i*864000})) : rated?[{ratingUpdateTimeSeconds:time,oldRating:1500,newRating:1460,contestName:'Round 42'}]:[]
     return route.fulfill({json:{status:'OK',result},headers:{'Access-Control-Allow-Origin':'*'}})
   })
   await page.goto('/')
@@ -23,6 +24,7 @@ test('solo cards and refresh',async({page})=>{
   await expect(page.getByText(/No rated contests/)).toBeVisible()
   for(const title of ['Submissions','Solved','Villain','Time limit exceeded','Peak hour','Disappearance','Comfort food','Biggest kill','Prophecy']){
     await expect(page.locator('h2')).toHaveText(title)
+    if (title==='Disappearance') await page.screenshot({path:test.info().outputPath('desktop.png'),animations:'disabled'})
     if (title==='Solved') await expect(page.locator('.verdict small')).toHaveText('Unique problem accepted in 2026')
     await page.keyboard.press('ArrowRight')
   }
@@ -45,6 +47,7 @@ test('mobile versus scorecard and PNG',async({page})=>{
   await expect(page.locator('.judged')).toHaveText('@rival')
   await expect(page.locator('.verdict')).toHaveCount(2,{timeout:13000})
   for(let i=0;i<9;i++){
+    expect(await page.evaluate(()=>document.getAnimations().length)).toBe(0)
     await expect(page.locator('.player-name')).toHaveText(['@mock_user','@rival'])
     if (i===5) {
       await expect(page.getByText('Longest stretch of full days without a submission')).toBeVisible()
@@ -94,4 +97,21 @@ test('cancel an in-flight request',async({page})=>{
   await page.getByText('Cancel ×').click()
   await expect(page.locator('#player')).toHaveValue('example')
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+test('each metric has a distinct animated scene and visible mobile navigation',async({page})=>{
+  await page.setViewportSize({width:375,height:740})
+  await mock(page,true)
+  await page.locator('form .primary').click()
+  const sprites = new Set()
+  for(let i=0;i<10;i++){
+    const art = page.locator('.pixel-art')
+    await expect(art).toBeVisible()
+    sprites.add(await art.innerHTML())
+    expect(await art.evaluate(el=>el.getAnimations({subtree:true}).length)).toBeGreaterThan(1)
+    await expect(page.getByText('Next →')).toBeInViewport({ratio:1})
+    await page.screenshot({path:test.info().outputPath('scene'+i+'.png'),animations:'disabled'})
+    await page.keyboard.press('ArrowRight')
+  }
+  expect(sprites.size).toBe(10)
+  await expect(page.locator('canvas')).toBeVisible()
 })

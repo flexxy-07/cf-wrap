@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import '@fontsource-variable/bricolage-grotesque'
 import './style.css'
 import Art from './Art'
+import CardArt from './CardArt'
 import { load } from './api'
 import { cards, descriptions, missingDetail } from './cards'
 
@@ -61,7 +62,6 @@ function Home({start}) {
       </section>
       <Art/>
     </main>
-    <footer>NO LOGIN &nbsp; • &nbsp; NO DATA SAVED <span>UNOFFICIAL CODEFORCES RECAP</span></footer>
     <dialog ref={dialog}><h2>How it works</h2><p>Enter a public handle. Your browser fetches submissions and rating changes directly from Codeforces and counts January 1 through December 31, 2026 in your local time. Lifetime totals and rolling profile stats cover different periods.</p>
       <p>Swipe or use the arrows to move through the cards. Refresh to clear your results.</p>
       <p>Most unique solves wins. Ties go to the hardest rated solve, then rating change.</p>
@@ -72,12 +72,17 @@ function Home({start}) {
 function Verdict({handle,sharedJoke,card:[title,value,joke,stamp,detail]}) {
   return <section className={'verdict '+(stamp==='AC'?'green':stamp?'red':'')}>
     {handle && <div className="player-name">@{handle}</div>}
-    {stamp && <b className="stamp">{stamp}</b>}
-    {title==='Disappearance'
-      ? <strong>{parseInt(value,10)} <span>{value.split(' ')[1]}</span></strong>
-      : <strong className={String(value).length>6?'word':''}>{value}</strong>}
-    {detail && <small>{detail}</small>}
-    {joke && !sharedJoke && <p>{joke}</p>}
+    <div className="scene">
+      {value!=='—' && <CardArt title={title} value={value}/>}
+      {stamp && <b className="stamp">{stamp}</b>}
+    </div>
+    <div className="numbers">
+      {title==='Disappearance'
+        ? <strong>{parseInt(value,10)} <span>{value.split(' ')[1]}</span></strong>
+        : <strong className={String(value).length>6?'word':''}>{value}</strong>}
+      {detail && <small>{detail}</small>}
+      {joke && !sharedJoke && <p>{joke}</p>}
+    </div>
   </section>
 }
 
