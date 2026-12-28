@@ -1,4 +1,4 @@
-import { cards } from '../src/cards.js'
+import { cards, storyDecks } from '../src/cards.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { matchup, compare, summarize, rank } from '../src/stats.js'
@@ -107,4 +107,17 @@ test('loading reports extra pages before advancing to ratings', async()=>{
     if(!until) stages.push([step,page])
   }})
   assert.deepEqual(stages,[[1,1],[1,2],[2,1]])
+})
+test('prophecy varies across recaps and players and uses real stats',()=>{
+  const s = summarize('abc',[row(1)],[])
+  const [left,right] = storyDecks([s,{...s,handle:'abk'}],0)
+  assert.notEqual(left.at(-1)[2],right.at(-1)[2])
+  const predictions = Array.from({length:8},(_,i)=>cards(s,i).at(-1)[2])
+  assert.equal(new Set(predictions).size,8)
+  assert.ok(predictions.some(line=>line.includes('1700')))
+  assert.ok(predictions.some(line=>line.includes('dp')))
+  assert.notEqual(cards(s,0).at(-1)[2],cards({...s,handle:'abd'},0).at(-1)[2])
+  const empty = summarize('abc',[row(2,'WRONG_ANSWER')],[])
+  assert.equal(cards(empty,1).at(-1)[1],'First AC')
+  assert.notEqual(cards(empty,1).at(-1)[2],cards(empty,2).at(-1)[2])
 })

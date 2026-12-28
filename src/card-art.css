@@ -9,7 +9,11 @@
 .stage:has(.verdict:only-child) .verdict { flex-direction:row-reverse; align-items:center; gap:4% }
 .stage:has(.verdict:only-child) .scene { width:42%; height:min(33dvh,320px) }
 .stage:has(.verdict:only-child) .numbers { flex:1 }
-.stage .verdict strong.word { font-size:clamp(34px,5.35vw,65px); letter-spacing:-.045em }
+.verdict strong.headline { overflow-wrap:normal; letter-spacing:-.045em; text-wrap:balance }
+@media(min-width:701px) {
+  .stage:has(.verdict:only-child) [data-card="Prophecy"] .scene { width:26% }
+  .stage:has(.verdict:only-child) [data-card="Prophecy"] { gap:2% }
+}
 .stage:has(.verdict:nth-child(2)) .scene { height:clamp(84px,19dvh,200px); max-width:245px }
 .stage:has(.verdict:nth-child(2)) .verdict { padding-top:52px }
 .stage:has(.verdict:nth-child(2)) .verdict p { font-size:clamp(15px,2.4vw,24px); margin-top:14px }

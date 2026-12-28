@@ -1,13 +1,13 @@
 import Judging from './Judging'
 import Score from './Score'
 import { createRoot } from 'react-dom/client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import '@fontsource-variable/bricolage-grotesque'
 import './style.css'
 import Art from './Art'
 import CardArt from './CardArt'
 import { load } from './api'
-import { cards, descriptions, missingDetail } from './cards'
+import { storyDecks, descriptions, missingDetail } from './cards'
 
 function Home({start}) {
   const [dual,toggle] = useState(false)
@@ -69,8 +69,38 @@ function Home({start}) {
   </div>
 }
 
+function Headline({value}) {
+  const ref = useRef(null)
+  useLayoutEffect(()=>{
+    const el = ref.current
+    function fit() {
+      // Measure with the active font and the actual column width, including versus mode.
+      el.style.fontSize = ''
+      const max = Math.floor(parseFloat(getComputedStyle(el).fontSize))
+      let low = 12, high = max
+      const lines = String(value).length > 14 ? 2 : 1
+      while (low < high) {
+        const size = Math.ceil((low+high)/2)
+        el.style.fontSize = size+'px'
+        if (el.scrollWidth <= el.clientWidth && el.offsetHeight <= size*lines+1) low = size
+        else high = size-1
+      }
+      el.style.fontSize = low+'px'
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(el.parentElement)
+    document.fonts.addEventListener('loadingdone',fit)
+    return ()=>{
+      observer.disconnect()
+      document.fonts.removeEventListener('loadingdone',fit)
+    }
+  },[value])
+  return <strong className="headline" ref={ref}>{value}</strong>
+}
+
 function Verdict({handle,sharedJoke,card:[title,value,joke,stamp,detail]}) {
-  return <section className={'verdict '+(stamp==='AC'?'green':stamp?'red':'')}>
+  return <section data-card={title} className={'verdict '+(stamp==='AC'?'green':stamp?'red':'')}>
     {handle && <div className="player-name">@{handle}</div>}
     <div className="scene">
       {value!=='—' && <CardArt title={title} value={value}/>}
@@ -79,7 +109,7 @@ function Verdict({handle,sharedJoke,card:[title,value,joke,stamp,detail]}) {
     <div className="numbers">
       {title==='Disappearance'
         ? <strong>{parseInt(value,10)} <span>{value.split(' ')[1]}</span></strong>
-        : <strong className={String(value).length>6?'word':''}>{value}</strong>}
+        : <Headline value={value}/>}
       {detail && <small>{detail}</small>}
       {joke && !sharedJoke && <p>{joke}</p>}
     </div>
@@ -90,7 +120,7 @@ function Story({players,reset}) {
   const touch = useRef(null)
   const [index,set] = useState(0)
 
-  const decks = players.map(cards)
+  const [decks] = useState(()=>storyDecks(players,Math.floor(Math.random()*10000)))
   const deck = decks[0].map((_,i)=>decks.map(d=>d[i])).filter(pair=>pair.some(Boolean))
   const last = index === deck.length
   const title = deck[index]?.find(Boolean)[0]

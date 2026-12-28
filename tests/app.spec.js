@@ -10,7 +10,7 @@ test('loads the recap', async ({ page }) => {
 async function mock(page, rated=false) {
   await page.route('https://codeforces.com/api/**',route=>{
     const time = new Date(2026,5,1).getTime()/1000
-    const problem = {contestId:17,index:'A',name:'Sample',tags:['dp'],rating:1800}
+    const problem = {contestId:17,index:'A',name:'Sample',tags:['greedy'],rating:1800}
     const result = route.request().url().includes('user.status') ?
       ['TIME_LIMIT_EXCEEDED',route.request().url().includes('rival')?'WRONG_ANSWER':'OK'].map((verdict,i)=>({verdict,problem,creationTimeSeconds:time+i*864000})) : rated?[{ratingUpdateTimeSeconds:time,oldRating:1500,newRating:1460,contestName:'Round 42'}]:[]
     return route.fulfill({json:{status:'OK',result},headers:{'Access-Control-Allow-Origin':'*'}})
@@ -114,4 +114,31 @@ test('each metric has a distinct animated scene and visible mobile navigation',a
   }
   expect(sprites.size).toBe(10)
   await expect(page.locator('canvas')).toBeVisible()
+})
+test('long headlines scale to their cards without splitting words',async({page})=>{
+  await page.setViewportSize({width:986,height:764})
+  await mock(page,true)
+  await page.locator('form .primary').click()
+  await expect(page.locator('.verdict')).toBeVisible()
+  const headline = page.locator('.numbers strong')
+  for (let i=0;i<10;i++){
+    if(i===6 || i===9){
+      await expect(headline).toHaveText(i===6?'greedy':'Grandmaster')
+      for(const [width,height] of [[986,764],[375,812],[768,860]]){
+        await page.setViewportSize({width,height})
+        await page.evaluate(()=>document.fonts.ready)
+        await expect.poll(()=>headline.evaluate(el=>{
+          const style = getComputedStyle(el)
+          return el.scrollWidth<=el.clientWidth+1 && el.offsetHeight<=parseFloat(style.lineHeight)+1 &&
+            (window.innerWidth!==986 || parseFloat(style.fontSize)>=(el.textContent==='greedy'?100:80))
+        }),{timeout:1500}).toBe(true)
+        if(width===986) await page.screenshot({path:test.info().outputPath('fit'+i+'.png'),animations:'disabled'})
+      }
+    }
+    if(i!==9) await page.keyboard.press('ArrowRight')
+  }
+  const prediction = await page.locator('.verdict p').innerText()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.verdict p')).toHaveText(prediction)
 })
