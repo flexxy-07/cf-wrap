@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { compare, summarize, rank } from '../src/stats.js'
+import { createLoader } from '../src/api.js'
+
+const at = day => new Date(2026,0,day,0,1).getTime()/1000
+const row = (day, verdict='OK', name='A') => ({creationTimeSeconds:at(day),verdict,
+  problem:{contestId:1,index:name,name,tags:['dp'],rating:1600}})
+const contest = (day,oldRating,newRating) => ({ratingUpdateTimeSeconds:at(day),oldRating,newRating,contestName:'Round'})
+const response = result => ({json:async()=>({status:'OK',result})})
+
+test('local boundaries, unique solves, calendar gap, failures and rating chronology', () => {
+  const s = summarize('abc',[row(366),row(0),row(5),row(1),row(1,'TIME_LIMIT_EXCEEDED'),row(1,'WRONG_ANSWER')],
+    [contest(366,1500,0),contest(5,1600,1500),contest(1,1400,1600)])
+  assert.deepEqual([s.total,s.solved,s.gap,s.tle,s.change,s.drop.delta],[4,1,3,1,100,-100])
+  assert.deepEqual(s.peak,[0,4])
+  assert.deepEqual(s.tag,['dp',1])
+  assert.deepEqual(s.villain,{name:'A',count:2,beat:true})
+  assert.equal(s.rank,'Specialist')
+  assert.equal(rank(1600),'Expert')
+})
+test('empty year and unsolved year', () => {
+  assert.throws(()=>summarize('abc',[row(0)],[]),/no submissions/)
+  const s = summarize('abc',[row(2,'WRONG_ANSWER')],[])
+  assert.deepEqual([s.solved,s.tag,s.hardest,s.villain.beat,s.contests],[0,undefined,undefined,false,0])
+})
+test('comparison uses solves, difficulty, delta, then draw', () => {
+  const a = {solved:2,hardest:{rating:1700},change:-50}
+  assert.ok(compare(a,{...a,solved:1,hardest:{rating:3000}})>0)
+  assert.ok(compare(a,{...a,hardest:null,change:500})>0)
+  assert.ok(compare(a,{...a,change:0})<0)
+  assert.equal(compare(a,a),0)
+})
+test('validates both first, spaces requests across players and omits credentials',async()=>{
+  const log = []
+  const load = createLoader((url,options)=>{
+    assert.equal(options.credentials,'omit')
+    const method = url.split('user.')[1].split('?')[0]
+    log.push(method)
+    return response(method==='status'?[row(1)]:[])
+  },ms=>log.push(ms))
+  await assert.rejects(load(['abc','x?']),/3–24/)
+  await assert.rejects(load(['abc','ABC']),/different/)
+  assert.equal(log.length,0)
+  assert.equal((await load(['abc','def'])).length,2)
+  assert.deepEqual(log.slice(0,7),['status',2100,'rating',2100,'status',2100,'rating'])
+})
+test('distinguishes unknown handle and outage', async()=>{
+  await assert.rejects(createLoader(()=>({json:()=>({status:'FAILED',comment:'handle: User not found'})}),()=>{})(['abc']),/find abc/)
+  await assert.rejects(createLoader(()=>Promise.reject(),()=>{})(['abc']),/unavailable/)
+})
