@@ -20,7 +20,7 @@ header button span { display:inline-grid; place-items:center; border:1px solid; 
 .hero section { padding-left:5%; z-index:1 }
 h1 { font-size:clamp(52px,7.1vw,100px); font-weight:800; line-height:.95; letter-spacing:-.038em; word-spacing:.035em }
 em { color:var(--gold); font-style:normal; font-size:1.46em; text-shadow:0 .045em #a44119 }
-.hero section>p,.center p { font-size:clamp(21px,2.3vw,32px); letter-spacing:-.035em; margin:20px 0 36px; color:#e4def5 }
+.hero section>p { font-size:clamp(21px,2.3vw,32px); letter-spacing:-.035em; margin:20px 0 36px; color:#e4def5 }
 .art { width:110%; margin-left:-8% }
 form { max-width:min(425px,95%) }
 label { display:block; font-weight:700; margin-bottom:8px }
@@ -38,7 +38,6 @@ dialog { margin:auto; background:#282147; border-radius:20px; padding:32px; max-
 dialog p { margin:16px 0 }
 dialog::backdrop { background:#080522bb }
 h2 { font-size:clamp(22px,3vw,40px); font-weight:800; line-height:1.1 }
-.center { display:grid; min-height:100dvh; place-content:center }
 .story { width:min(900px,92%); padding:16px 0; gap:10px }
 .story header { padding:10px 0 }
 .stage { flex:1; display:flex; gap:12px }
@@ -105,7 +104,7 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
   .verdict { animation:enter .24s ease-out }
   .fireworks i { animation:burst .85s ease-out both }
   .score canvas { animation:enter .5s .45s backwards }
-  .cup,.center h1 { animation:float 3s ease-in-out infinite }
+  .cup { animation:float 3s ease-in-out infinite }
   .primary:active { translate:0 3px; box-shadow:0 2px #ac5013 }
 }
 @media(max-height:750px) and (max-width:760px){

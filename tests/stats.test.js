@@ -97,3 +97,14 @@ test('winner explanation uses the deciding stat in player order',()=>{
   assert.equal(matchup(a,{...a,hardest:{rating:800}}).reason,'Hardest problem rating · 900 vs 800')
   assert.equal(matchup(a,{...a,change:-5}).reason,'Rating change · 10 vs -5')
 })
+test('loading reports extra pages before advancing to ratings', async()=>{
+  const stages = []
+  const load = createLoader(url=>{
+    if(url.includes('user.rating')) return response([])
+    return response(url.includes('from=1&')?Array(5000).fill(row(2)):[row(1)])
+  },()=>{})
+  await load(['example'],{onProgress:({step,page,until})=>{
+    if(!until) stages.push([step,page])
+  }})
+  assert.deepEqual(stages,[[1,1],[1,2],[2,1]])
+})

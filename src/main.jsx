@@ -1,3 +1,4 @@
+import Judging from './Judging'
 import Score from './Score'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
@@ -11,16 +12,36 @@ function Home({start}) {
   const [dual,toggle] = useState(false)
   const dialog = useRef()
   const [error,setError] = useState('')
-  const [busy,setBusy] = useState(false)
+  const [progress,setProgress] = useState(null)
+  const active = useRef()
+  const fields = useRef({})
+  function cancel() {
+    active.current?.abort()
+    active.current = null
+    setProgress(null)
+  }
   async function submit(e) {
     e.preventDefault()
     const handle = e.currentTarget.elements.player.value.trim()
     const rival = e.currentTarget.elements.rival?.value.trim()
-    setBusy(true)
-    try { start(await load(dual?[handle,rival]:[handle])) }
-    catch (err) { setError(err.message); setBusy(false) }
+    fields.current = {handle,rival}
+    const controller = new AbortController()
+    active.current = controller
+    const {signal} = controller
+    setError('')
+    try {
+      const players = await load(dual?[handle,rival]:[handle], {
+        signal, onProgress:info=>{ if (!signal.aborted) setProgress(info) }
+      })
+      if (!signal.aborted) start(players)
+    } catch (err) {
+      if (!signal.aborted) {
+        setError(err.message)
+        setProgress(null)
+      }
+    }
   }
-  if (busy) return <main role="status" className="center"><h1>Judging…</h1><p>Checking the 2026 verdicts.</p></main>
+  if (progress) return <Judging progress={progress} dual={dual} cancel={cancel}/>
   return <div className="shell">
     <header><strong className="flex items-center gap-3"><i className="logo"/>CF Wrapped</strong>
       <button onClick={()=>dialog.current.showModal()}>How it works <span>?</span></button>
@@ -31,9 +52,9 @@ function Home({start}) {
         <p>Your year in wrong answers.</p>
         <form onSubmit={submit} autoComplete="off">
           <label htmlFor="player">Codeforces handle</label>
-          <div className="input"><span>@</span><input id="player" placeholder="Enter your handle" required spellCheck="false" autoCapitalize="none"/></div>
+          <div className="input"><span>@</span><input id="player" defaultValue={fields.current.handle} placeholder="Enter your handle" required spellCheck="false" autoCapitalize="none"/></div>
           <button type="button" aria-expanded={dual} className="rival" onClick={()=>toggle(!dual)}>{dual?'− Remove rival':'+ Add a rival'}</button>
-          {dual && <div className="input"><span>@</span><input id="rival" aria-label="Rival handle" required placeholder="Rival handle" spellCheck="false" autoCapitalize="none"/></div>}
+          {dual && <div className="input"><span>@</span><input id="rival" defaultValue={fields.current.rival} aria-label="Rival handle" required placeholder="Rival handle" spellCheck="false" autoCapitalize="none"/></div>}
           {error && <p role="alert">{error}</p>}
           <button className="primary">{dual?'Compare us':'Get my Wrapped'} <span>→</span></button>
         </form>
