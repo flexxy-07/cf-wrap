@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test'
 
 test('loads the recap', async ({ page }) => {
   await page.goto('/')
+  await page.evaluate(()=>document.fonts.ready)
+  await page.screenshot({path:test.info().outputPath('home.png')})
   await expect(page.getByText('Your year in wrong answers.')).toBeVisible()
 })
 async function mock(page) {
@@ -9,7 +11,7 @@ async function mock(page) {
     const time = new Date(2026,5,1).getTime()/1000
     const problem = {contestId:17,index:'A',name:'Sample',tags:['dp'],rating:1800}
     const result = route.request().url().includes('user.status') ?
-      ['TIME_LIMIT_EXCEEDED','OK'].map((verdict,i)=>({verdict,problem,creationTimeSeconds:time+i*864000})) : []
+      ['TIME_LIMIT_EXCEEDED',route.request().url().includes('rival')?'WRONG_ANSWER':'OK'].map((verdict,i)=>({verdict,problem,creationTimeSeconds:time+i*864000})) : []
     return route.fulfill({json:{status:'OK',result},headers:{'Access-Control-Allow-Origin':'*'}})
   })
   await page.goto('/')
@@ -26,4 +28,19 @@ test('solo cards and refresh',async({page})=>{
   expect(page.url()).not.toContain('mock_user')
   await page.reload()
   await expect(page.locator('#player')).toHaveValue('')
+})
+test('mobile versus scorecard and PNG',async({page})=>{
+  await page.setViewportSize({width:375,height:812})
+  await mock(page)
+  await page.getByText('+ Add a rival').click()
+  await page.locator('#rival').fill('rival')
+  await page.locator('form .primary').click()
+  await expect(page.locator('.verdict')).toHaveCount(2,{timeout:13000})
+  for(let i=0;i<9;i++) await page.getByText('Next →').click()
+  await expect(page.getByText('@mock_user wins!')).toBeVisible()
+  const pending = page.waitForEvent('download')
+  await page.getByText('Save scorecard ↓').click()
+  const download = await pending
+  const bytes = await (await import('node:fs/promises')).readFile(await download.path())
+  expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1920])
 })

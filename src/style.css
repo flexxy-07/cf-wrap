@@ -65,3 +65,14 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
   footer { justify-content:center }
   footer span { display:none }
 }
+.rival { margin-top:14px; color:#c6afff }
+.rival+.input { margin-top:12px }
+.score { margin:auto; text-align:center; overflow-wrap:anywhere; max-width:100% }
+.score canvas { width:min(85vw,35dvh); height:auto; margin:12px auto; border-radius:12px; border:1px solid #615a80 }
+.stage:has(.verdict:nth-child(2)) .verdict { padding:3vw }
+.stage:has(.verdict:nth-child(2)) strong { font-size:min(9vw,88px) }
+.stage:has(.verdict:nth-child(2)) .word { font-size:min(5vw,46px) }
+@media(max-width:700px){
+  .stage:has(.verdict:nth-child(2)) :is(h2,p,small) { font-size:4.2vw }
+  .stage:has(.verdict:nth-child(2)) .stamp { font-size:6vw; margin-top:20px }
+}

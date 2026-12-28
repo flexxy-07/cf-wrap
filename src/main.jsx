@@ -1,3 +1,4 @@
+import Score from './Score'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import '@fontsource-variable/bricolage-grotesque'
@@ -7,14 +8,16 @@ import { load } from './api'
 import { cards } from './cards'
 
 function Home({start}) {
+  const [dual,toggle] = useState(false)
   const dialog = useRef()
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(false)
   async function submit(e) {
     e.preventDefault()
     const handle = e.currentTarget.elements.player.value.trim()
+    const rival = e.currentTarget.elements.rival?.value.trim()
     setBusy(true)
-    try { start(await load([handle])) }
+    try { start(await load(dual?[handle,rival]:[handle])) }
     catch (err) { setError(err.message); setBusy(false) }
   }
   if (busy) return <main role="status" className="center"><h1>Judging…</h1><p>Checking the 2026 verdicts.</p></main>
@@ -29,6 +32,8 @@ function Home({start}) {
         <form onSubmit={submit} autoComplete="off">
           <label htmlFor="player">Codeforces handle</label>
           <div className="input"><span>@</span><input id="player" placeholder="Enter your handle" required spellCheck="false" autoCapitalize="none"/></div>
+          <button type="button" aria-expanded={dual} className="rival" onClick={()=>toggle(!dual)}>{dual?'− Remove rival':'+ Add a rival'}</button>
+          {dual && <div className="input"><span>@</span><input id="rival" aria-label="Rival handle" required placeholder="Rival handle" spellCheck="false" autoCapitalize="none"/></div>}
           {error && <p role="alert">{error}</p>}
           <button className="primary">Get my Wrapped <span>→</span></button>
         </form>
@@ -54,8 +59,9 @@ function Verdict({card:[title,value,joke,stamp,detail]}) {
 
 function Story({players,reset}) {
   const [index,set] = useState(0)
-  const player = players[0]
-  const deck = cards(player)
+
+  const decks = players.map(cards)
+  const deck = decks[0].map((_,i)=>decks.map(d=>d[i])).filter(pair=>pair.some(Boolean))
   const last = index === deck.length
   useEffect(()=>{
     function key(e) {
@@ -68,10 +74,10 @@ function Story({players,reset}) {
   },[index,last,reset])
   return <main className="story">
     <div className="flex gap-1">{[...deck,null].map((_,i)=><i key={i} className={'h-1 rounded grow '+(i<=index?'bg-amber-400':'bg-white/25')}/>)}</div>
-    <header><strong>@{player.handle}</strong><button onClick={reset}>Close ×</button></header>
-    {!player.contests && <p>No rated contests in 2026. Rating stats are unavailable.</p>}
+    <header><strong>{players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
+    {players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. Rating stats are unavailable.</p>)}
     <div className="stage" key={index} aria-live="polite">
-      {last?<h1>{player.rank} · {player.solved} solved</h1>:<Verdict card={deck[index]}/>}
+      {last?<Score players={players}/>:deck[index].map((card,i)=><Verdict key={i} card={card||[deck[index].find(Boolean)[0],"—","No data"]}/>)}
     </div>
     <nav className="flex items-center justify-between gap-4">
       <button disabled={!index} onClick={()=>set(index-1)}>← Back</button>

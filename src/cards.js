@@ -12,5 +12,5 @@ export function cards(s) {
     hardest && ['Biggest kill',hardest.rating,'Mention this at every opportunity.','AC',hardest.name],
     drop && ['Heartbreak',drop.delta,'We do not talk about this.','WA',drop.name],
     ['Prophecy',solved?prophecy:'First AC',solved?'By March. Which March, unclear.':'2027 is your year. The judge has been warned.',null,'2027 prediction']
-  ].filter(Boolean)
+  ]
 }
