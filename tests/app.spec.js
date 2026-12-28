@@ -23,6 +23,7 @@ test('solo cards and refresh',async({page})=>{
   await expect(page.getByText(/No rated contests/)).toBeVisible()
   for(const title of ['Submissions','Solved','Villain','Time limit exceeded','Peak hour','Disappearance','Comfort food','Biggest kill','Prophecy']){
     await expect(page.locator('h2')).toHaveText(title)
+    if (title==='Solved') await expect(page.locator('.verdict small')).toHaveText('Unique problem accepted in 2026')
     await page.keyboard.press('ArrowRight')
   }
   expect(page.url()).not.toContain('mock_user')

@@ -41,7 +41,7 @@ function Home({start}) {
       <Art/>
     </main>
     <footer>NO LOGIN &nbsp; • &nbsp; NO DATA SAVED <span>UNOFFICIAL CODEFORCES RECAP</span></footer>
-    <dialog ref={dialog}><h2>How it works</h2><p>Enter a public handle. Your browser fetches submissions and rating changes directly from Codeforces and counts 2026 in your local time.</p>
+    <dialog ref={dialog}><h2>How it works</h2><p>Enter a public handle. Your browser fetches submissions and rating changes directly from Codeforces and counts January 1 through December 31, 2026 in your local time. Lifetime totals and rolling profile stats cover different periods.</p>
       <p>Swipe or use the arrows to move through the cards. Refresh to clear your results.</p>
       <p>Most unique solves wins. Ties go to the hardest rated solve, then rating change.</p>
       <button className="primary" onClick={()=>dialog.current.close()}>Got it</button></dialog>
@@ -76,8 +76,8 @@ function Story({players,reset}) {
   },[index,last,reset])
   return <main className="story">
     <div className="flex gap-1">{[...deck,null].map((_,i)=><i key={i} className={'h-1 rounded grow '+(i<=index?'bg-amber-400':'bg-white/25')}/>)}</div>
-    <header><strong>{players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
-    {index===0 && players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. Rating stats are unavailable.</p>)}
+    <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
+    {index===0 && players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. {p.rating != null ? 'Rank carried over from before 2026.' : 'No rating history through 2026.'}</p>)}
     <div className="stage" key={index}
       onTouchStart={e=>{touch.current=e.touches[0].clientX}}
       onTouchEnd={e=>{

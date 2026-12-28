@@ -58,3 +58,24 @@ test('zero TLE has its own roast and only losses get heartbreak',()=>{
   assert.ok(!deck.some(c=>c[0]==='Villain'))
   assert.ok(!cards({...s,drop:null}).filter(Boolean).some(c=>c[0]==='Heartbreak'))
 })
+test('43 lifetime solves, two this year, one active day and a carried rank',()=>{
+  const older = Array.from({length:41},(_,i)=>row(-i,'OK','old'+i))
+  const a = row(300,'OK','A'), b = row(300,'OK','B')
+  a.creationTimeSeconds += 17*3600
+  b.creationTimeSeconds += 18*3600
+  const s = summarize('example',[...older,b,a],[contest(366,950,2000),contest(-1,1000,950)])
+  assert.deepEqual([s.total,s.solved,s.streak,s.gap,s.tle],[2,2,1,0,0])
+  assert.deepEqual([s.rank,s.rating,s.contests,s.change,s.drop],['Newbie',950,0,0,undefined])
+  assert.deepEqual(s.peaks,[[17,1],[18,1]])
+  assert.deepEqual(s.tag,['dp',2])
+  const deck = cards(s).filter(Boolean)
+  assert.equal(deck.find(c=>c[0]==='Peak hour')[1],'5 PM · 6 PM')
+  assert.equal(deck.find(c=>c[0]==='Biggest kill')[4],'A · B')
+})
+test('streak uses distinct local days, repeated page rows and renamed solves count once',()=>{
+  const a = {...row(1),id:9}
+  const renamed = row(2)
+  renamed.problem.name='Edited title'
+  const s = summarize('example',[a,a,renamed,row(3,'WRONG_ANSWER'),row(6)],[])
+  assert.deepEqual([s.total,s.solved,s.streak,s.gap],[4,1,3,2])
+})

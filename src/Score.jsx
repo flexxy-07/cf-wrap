@@ -33,11 +33,11 @@ function draw(canvas, players) {
     const accent = lose?'#ff7083':'#47e7a9'
     box(x,430,width,1270,'#302554',40)
     text('@'+p.handle,x+34,536,68,'white',width-68)
-    text(p.rank,x+34,612,47,accent,width-68)
+    text(p.rank+(p.rating!=null?' · '+p.rating:'')+(!p.contests && p.rating!=null?' (carried over)':''),x+34,612,47,accent,width-68)
     text(p.solved,x+34,855,190,gold,width-68)
-    text('Problems solved',x+34,922,46,'white',width-68)
+    text('Solved in 2026',x+34,922,46,'white',width-68)
     const rows = [['Submissions',p.total],['Hardest solve',p.hardest?.rating??'—'],['Time limits',p.tle],
-      ['Rating change',p.contests?(p.change>0?'+':'')+p.change:'Unrated']]
+      ['Rating change',p.contests?(p.change>0?'+':'')+p.change:'No rated contests']]
     rows.forEach(([label,value],j)=>{
       const y=978+j*132
       box(x+34,y,width-68,2,'#786da0')

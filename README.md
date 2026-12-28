@@ -48,9 +48,9 @@ Results live in memory until restart or refresh. The app uses no storage APIs, c
 
 ## Counting rules
 
-- Submission times and rating update times use the viewer’s local calendar year. Peak hour uses local time.
+- Submission times and rating update times use the viewer’s local calendar year. Peak hour uses local time. The streak counts consecutive local days with at least one submission. Tied peak hours, hardest solves and favorite tags show up to two entries and the number of remaining ties.
 - An accepted problem counts once. Each of its public tags gets one vote. Hardest solve uses the highest available problem rating.
 - The villain has the most failed attempts, excluding pending and skipped submissions. Any acceptance that year marks it beaten.
 - Disappearance counts full inactive calendar days between submissions. Missing cards are skipped. Zero solves and zero timeouts have their own messages.
-- Rank uses the final 2026 contest rating. Rating change runs from the first old rating to the final new rating. With no rated contests, the recap shows Unrated and uses zero change for comparisons.
+- Rank uses the last known rating through 2026. If there were no rated contests in 2026, the scorecard labels the previous rank as carried over. Rating change runs from the first old rating to the final new rating. With no rated contests in 2026, the recap uses zero change for comparisons. Unrated means there is no rating history through 2026.
 - Most unique solves wins, followed by hardest rated solve (zero if absent), then rating change. An exact tie is a draw. Roasts and predictions use fixed rules.
