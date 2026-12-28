@@ -5,3 +5,63 @@ body {
   background: #15122B;
   color: white;
 }
+:root { --gold:#ffb000; --night:#15122b; }
+body { background:radial-gradient(ellipse at 74% 46%, #302058, transparent 49%),var(--night); }
+button { cursor:pointer; font-weight:700 }
+button:disabled { opacity:.4; cursor:default }
+button:focus-visible,input:focus-visible { outline:3px solid #b89aff; outline-offset:5px }
+.shell,.story { width:min(1160px,90%); margin:auto; min-height:100dvh; display:flex; flex-direction:column }
+header,footer { display:flex; justify-content:space-between; align-items:center; padding:28px 0 }
+header strong { font-size:23px; letter-spacing:-1px; overflow-wrap:anywhere }
+header button { white-space:nowrap }
+header button span { display:inline-grid; place-items:center; border:1px solid; width:22px; height:22px; border-radius:50%; margin-left:5px }
+.logo { width:32px; height:30px; background:linear-gradient(#ffb000 0 0) left bottom/8px 65%,linear-gradient(#648aff 0 0) center/8px 100%,linear-gradient(#ff495b 0 0) right bottom/8px 45%; background-repeat:no-repeat }
+.hero { flex:1; display:grid; grid-template-columns:53% 47%; align-items:center; padding:32px 0 }
+.hero section { padding-left:5%; z-index:1 }
+h1 { font-size:clamp(52px,7.45vw,100px); font-weight:800; line-height:.95; letter-spacing:-.075em }
+em { color:var(--gold); font-style:normal; font-size:1.46em; text-shadow:0 .045em #a44119 }
+.hero section>p,.center p { font-size:clamp(21px,2.3vw,32px); letter-spacing:-.035em; margin:20px 0 36px; color:#e4def5 }
+.art { width:112%; margin-left:-8% }
+form { max-width:min(425px,95%) }
+label { display:block; font-weight:700; margin-bottom:8px }
+.input,.primary { border-radius:13px; height:62px; display:flex; align-items:center; padding:0 20px; font-size:20px; gap:12px }
+.input { background:#211d3a; border:2px solid #615a80; color:#afa7c9 }
+input { min-width:0; flex:1; color:white }
+.input:focus-within { border-color:#b89aff }
+input:focus-visible { outline:none }
+.primary { width:100%; justify-content:center; color:var(--night); background:var(--gold); font-weight:800; box-shadow:0 5px #ac5013; margin-top:16px }
+.primary span { font: bold 28px Arial }
+.primary:hover { background:#ffca45 }
+[role=alert] { color:#ffa8b4; margin-top:10px }
+footer { font:600 11px monospace; letter-spacing:.1em; color:#b5accf; border-top:1px solid #ffffff21 }
+dialog { margin:auto; background:#282147; border-radius:20px; padding:32px; max-width:min(440px,92vw); color:white }
+dialog p { margin:16px 0 }
+dialog::backdrop { background:#080522bb }
+h2 { font-size:clamp(22px,3vw,40px); font-weight:800; line-height:1.1 }
+.center { display:grid; min-height:100dvh; place-content:center }
+.story { width:min(900px,92%); padding:24px 0; gap:10px }
+.story header { padding:10px 0 }
+.stage { flex:1; display:flex; gap:12px }
+.verdict { background:#362565; border-radius:26px; padding:clamp(22px,5vw,70px); flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; position:relative; overflow-wrap:anywhere }
+.red { background:#d7263d }
+.green { background:#1fa971; color:#100d23 }
+.verdict strong { font-size:clamp(74px,14vw,186px); line-height:1; font-weight:800; letter-spacing:-.07em; margin:26px 0 }
+.verdict strong.word { font-size:clamp(42px,8vw,96px) }
+.verdict small { font-size:22px }
+.verdict p { font-size:clamp(23px,4vw,42px); line-height:1.12; margin-top:24px; font-weight:700 }
+.stamp { transform:rotate(-12deg); font-size:clamp(30px,5vw,68px); border:.08em solid; padding:0 .25em; line-height:1.1; width:fit-content; align-self:flex-end }
+nav .primary { width:auto; height:50px; margin:8px 0 }
+@media(max-width:760px){
+  .hero { display:flex; flex-direction:column-reverse; justify-content:center; padding:10px 0 32px }
+  .hero section { padding:0; width:min(430px,100%) }
+  .art { width:min(66vw,30dvh); margin:-12px auto 0 }
+  h1 { font-size:min(14.6vw,70px) }
+  .hero section>p { margin:12px 0 20px }
+  form { max-width:none }
+  .input,.primary { height:54px }
+  header,footer { padding:18px 0 }
+  header strong { font-size:19px }
+  header button { font-size:14px }
+  footer { justify-content:center }
+  footer span { display:none }
+}
