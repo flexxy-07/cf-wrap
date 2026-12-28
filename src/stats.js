@@ -1,5 +1,5 @@
 const inYear = seconds => new Date(seconds * 1000).getFullYear() === 2026
-const day = date => Date.UTC(2026, date.getMonth(), date.getDate()) / 86400000
+const day = date => (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(2026,0,1)) / 86400000
 const increment = (map, key) => map.set(key, (map.get(key) || 0) + 1)
 function leaders(map) {
   const ordered = [...map].sort((a,b) => b[1] - a[1])
@@ -14,7 +14,7 @@ export function rank(rating) {
     .find(([limit]) => rating >= limit)[1]
 }
 
-export function summarize(handle, submissions, ratings) {
+export function summarize(handle, submissions, ratings, now = new Date()) {
   // A new submission during pagination can shift a row onto the next page.
   const seen = new Set()
   const rows = submissions.filter(s => {
@@ -25,14 +25,23 @@ export function summarize(handle, submissions, ratings) {
     .sort((a,b) => a.creationTimeSeconds - b.creationTimeSeconds)
   if (!rows.length) throw new Error(handle + ' had no submissions in 2026. Try another handle.')
   const hours = new Map(), tags = new Map(), failed = new Map(), solved = new Map()
-  let previous, gap = 0, tle = 0, streak = 0, run = 0
+  // Use local calendar dates so a daylight saving change never adds or loses a day.
+  let previous = -1, gapStart = 0, gap = 0
+  function measureBreak(next) {
+    const length = next - previous - 1
+    if (length > gap) {
+      gap = length
+      gapStart = previous + 1
+    }
+  }
+  let tle = 0, streak = 0, run = 0
   const hardestSolves = []
   for (const {creationTimeSeconds, problem, verdict} of rows) {
     const date = new Date(creationTimeSeconds * 1000)
     increment(hours, date.getHours())
     const today = day(date)
     if (today !== previous) {
-      if (previous != null) gap = Math.max(gap, today - previous - 1)
+      measureBreak(today)
       run = today - previous === 1 ? run + 1 : 1
       streak = Math.max(streak, run)
       previous = today
@@ -54,6 +63,8 @@ export function summarize(handle, submissions, ratings) {
       failed.set(key, {name, count})
     }
   }
+  // Today may still get a submission. Only count completed 2026 days.
+  measureBreak(Math.min(day(now), day(new Date(2027,0,1))))
   const [id, villain] = [...failed].sort((a,b) => b[1].count - a[1].count)[0] || []
   const contests = ratings.filter(c => inYear(c.ratingUpdateTimeSeconds))
     .sort((a,b) => a.ratingUpdateTimeSeconds - b.ratingUpdateTimeSeconds)
@@ -66,10 +77,22 @@ export function summarize(handle, submissions, ratings) {
     .filter(c => c.delta < 0).sort((a,b) => a.delta - b.delta)[0]
   const peaks = leaders(hours), favoriteTags = leaders(tags)
   return {handle, total:rows.length, solved:solved.size, tle, hardest:hardestSolves[0], hardestSolves,
-    gap, streak, peak:peaks[0], peaks, tag:favoriteTags[0], favoriteTags, villain:villain && {...villain, beat:solved.has(id)}, drop,
+    gap, gapStart, streak, peak:peaks[0], peaks, tag:favoriteTags[0], favoriteTags, villain:villain && {...villain, beat:solved.has(id)}, drop,
     rating, rank:rank(rating), change, contests:contests.length}
 }
 
+export function matchup(a,b) {
+  const criteria = [
+    ['Unique solves', a.solved, b.solved],
+    ['Hardest problem rating', a.hardest?.rating ?? 0, b.hardest?.rating ?? 0],
+    ['Rating change', a.change, b.change]
+  ]
+  for (const [label,left,right] of criteria) {
+    if (left !== right) return { result:left-right, reason:label+' · '+left+' vs '+right }
+  }
+  return { result:0, reason:'Equal solves, hardest rating and rating change' }
+}
+
 export function compare(a,b) {
-  return a.solved - b.solved || (a.hardest?.rating ?? 0) - (b.hardest?.rating ?? 0) || a.change - b.change
+  return matchup(a,b).result
 }

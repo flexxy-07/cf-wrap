@@ -5,7 +5,7 @@ import '@fontsource-variable/bricolage-grotesque'
 import './style.css'
 import Art from './Art'
 import { load } from './api'
-import { cards } from './cards'
+import { cards, descriptions, missingDetail } from './cards'
 
 function Home({start}) {
   const [dual,toggle] = useState(false)
@@ -48,13 +48,15 @@ function Home({start}) {
   </div>
 }
 
-function Verdict({card:[title,value,joke,stamp,detail]}) {
+function Verdict({handle,sharedJoke,card:[title,value,joke,stamp,detail]}) {
   return <section className={'verdict '+(stamp==='AC'?'green':stamp?'red':'')}>
-    <h2>{title}</h2>
+    {handle && <div className="player-name">@{handle}</div>}
     {stamp && <b className="stamp">{stamp}</b>}
-    <strong className={String(value).length>6?'word':''}>{value}</strong>
+    {title==='Disappearance'
+      ? <strong>{parseInt(value,10)} <span>{value.split(' ')[1]}</span></strong>
+      : <strong className={String(value).length>6?'word':''}>{value}</strong>}
     {detail && <small>{detail}</small>}
-    <p>{joke}</p>
+    {joke && !sharedJoke && <p>{joke}</p>}
   </section>
 }
 
@@ -65,6 +67,9 @@ function Story({players,reset}) {
   const decks = players.map(cards)
   const deck = decks[0].map((_,i)=>decks.map(d=>d[i])).filter(pair=>pair.some(Boolean))
   const last = index === deck.length
+  const title = deck[index]?.find(Boolean)[0]
+  const dual = players.length===2
+  const aside = dual && !last && deck[index][0]?.[2] === deck[index][1]?.[2] && deck[index][0]?.[2]
   useEffect(()=>{
     function key(e) {
       if (e.key==='ArrowRight' && !last) set(index+1)
@@ -76,8 +81,12 @@ function Story({players,reset}) {
   },[index,last,reset])
   return <main className="story">
     <div className="flex gap-1">{[...deck,null].map((_,i)=><i key={i} className={'h-1 rounded grow '+(i<=index?'bg-amber-400':'bg-white/25')}/>)}</div>
-    <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
+    <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{dual && !last ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
     {index===0 && players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. {p.rating != null ? 'Rank carried over from before 2026.' : 'No rating history through 2026.'}</p>)}
+    {!last && <div className="metric" aria-live="polite">
+      <h2>{title}</h2>
+      <p>{descriptions[title]}</p>
+    </div>}
     <div className="stage" key={index}
       onTouchStart={e=>{touch.current=e.touches[0].clientX}}
       onTouchEnd={e=>{
@@ -85,8 +94,10 @@ function Story({players,reset}) {
         if(delta < -60 && !last) set(index+1)
         if(delta > 60 && index) set(index-1)
       }} aria-live="polite">
-      {last?<Score players={players}/>:deck[index].map((card,i)=><Verdict key={i} card={card||[deck[index].find(Boolean)[0],"—","No data"]}/>)}
+      {last?<Score players={players}/>:deck[index].map((card,i)=><Verdict key={i} sharedJoke={aside} handle={players.length===2 && players[i].handle}
+        card={card||[title,'—',null,null,missingDetail(title,players[i])]}/>)}
     </div>
+    {aside && <p className="aside">{aside}</p>}
     <nav className="flex items-center justify-between gap-4">
       <button disabled={!index} onClick={()=>set(index-1)}>← Back</button>
       <span>{index+1} / {deck.length+1}</span>

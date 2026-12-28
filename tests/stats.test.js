@@ -1,7 +1,7 @@
 import { cards } from '../src/cards.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { compare, summarize, rank } from '../src/stats.js'
+import { matchup, compare, summarize, rank } from '../src/stats.js'
 import { createLoader } from '../src/api.js'
 
 const at = day => new Date(2026,0,day,0,1).getTime()/1000
@@ -12,7 +12,7 @@ const response = result => ({json:async()=>({status:'OK',result})})
 
 test('local boundaries, unique solves, calendar gap, failures and rating chronology', () => {
   const s = summarize('abc',[row(366),row(0),row(5),row(1),row(1,'TIME_LIMIT_EXCEEDED'),row(1,'WRONG_ANSWER')],
-    [contest(366,1500,0),contest(5,1600,1500),contest(1,1400,1600)])
+    [contest(366,1500,0),contest(5,1600,1500),contest(1,1400,1600)],new Date(2026,0,6))
   assert.deepEqual([s.total,s.solved,s.gap,s.tle,s.change,s.drop.delta],[4,1,3,1,100,-100])
   assert.deepEqual(s.peak,[0,4])
   assert.deepEqual(s.tag,['dp',1])
@@ -60,11 +60,11 @@ test('zero TLE has its own roast and only losses get heartbreak',()=>{
 })
 test('43 lifetime solves, two this year, one active day and a carried rank',()=>{
   const older = Array.from({length:41},(_,i)=>row(-i,'OK','old'+i))
-  const a = row(300,'OK','A'), b = row(300,'OK','B')
+  const a = row(340,'OK','A'), b = row(340,'OK','B')
   a.creationTimeSeconds += 17*3600
   b.creationTimeSeconds += 18*3600
-  const s = summarize('example',[...older,b,a],[contest(366,950,2000),contest(-1,1000,950)])
-  assert.deepEqual([s.total,s.solved,s.streak,s.gap,s.tle],[2,2,1,0,0])
+  const s = summarize('example',[...older,b,a],[contest(366,950,2000),contest(-1,1000,950)],new Date(2026,11,29))
+  assert.deepEqual([s.total,s.solved,s.streak,s.gap,s.tle],[2,2,1,339,0])
   assert.deepEqual([s.rank,s.rating,s.contests,s.change,s.drop],['Newbie',950,0,0,undefined])
   assert.deepEqual(s.peaks,[[17,1],[18,1]])
   assert.deepEqual(s.tag,['dp',2])
@@ -76,6 +76,24 @@ test('streak uses distinct local days, repeated page rows and renamed solves cou
   const a = {...row(1),id:9}
   const renamed = row(2)
   renamed.problem.name='Edited title'
-  const s = summarize('example',[a,a,renamed,row(3,'WRONG_ANSWER'),row(6)],[])
+  const s = summarize('example',[a,a,renamed,row(3,'WRONG_ANSWER'),row(6)],[],new Date(2026,0,7))
   assert.deepEqual([s.total,s.solved,s.streak,s.gap],[4,1,3,2])
+})
+test('breaks include the start and end of the year, exclude today and stop in December',()=>{
+  function check(days,now,expected,detail) {
+    const s = summarize('example',days.map(d=>row(d)),[],now)
+    const card = cards(s).find(c=>c?.[0]==='Disappearance')
+    assert.deepEqual([card[1],card[4]],[expected,detail])
+  }
+  check([340,340],new Date(2026,11,29),'339 days','Jan 1 – Dec 5')
+  check([1,2],new Date(2026,0,3,23),'0 days','No full days missed so far')
+  check([1,3],new Date(2026,0,5),'1 day','Jan 2')
+  check([1,3],new Date(2026,0,8),'4 days','Jan 4 – Jan 7')
+  check([1],new Date(2027,5,1),'364 days','Jan 2 – Dec 31')
+})
+test('winner explanation uses the deciding stat in player order',()=>{
+  const a = {solved:2,hardest:{rating:900},change:10}
+  assert.equal(matchup(a,{...a,solved:3}).reason,'Unique solves · 2 vs 3')
+  assert.equal(matchup(a,{...a,hardest:{rating:800}}).reason,'Hardest problem rating · 900 vs 800')
+  assert.equal(matchup(a,{...a,change:-5}).reason,'Rating change · 10 vs -5')
 })

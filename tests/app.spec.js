@@ -39,7 +39,17 @@ test('mobile versus scorecard and PNG',async({page})=>{
   await page.locator('#rival').fill('rival')
   await page.locator('form .primary').click()
   await expect(page.locator('.verdict')).toHaveCount(2,{timeout:13000})
-  for(let i=0;i<9;i++) await page.getByText('Next →').click()
+  for(let i=0;i<9;i++){
+    await expect(page.locator('.player-name')).toHaveText(['@mock_user','@rival'])
+    if (i===5) {
+      await expect(page.getByText('Longest stretch of full days without a submission')).toBeVisible()
+      await page.screenshot({path:test.info().outputPath('break.png')})
+    }
+    if (i===7) await expect(page.getByText('No problems solved',{exact:true})).toBeVisible()
+    await expect(page.getByText('Next →')).toBeInViewport({ratio:1})
+    await page.getByText('Next →').click()
+  }
+  await expect(page.getByText('Unique solves · 1 vs 0')).toBeVisible()
   await expect(page.getByText('@mock_user wins!')).toBeVisible()
   expect(await page.evaluate(()=>document.getAnimations().length)).toBe(0)
   await page.screenshot({path:test.info().outputPath('score.png')})

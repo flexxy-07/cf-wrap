@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { compare } from './stats'
+import { matchup } from './stats'
 
 function draw(canvas, players) {
   const ctx = canvas.getContext('2d')
@@ -24,7 +24,7 @@ function draw(canvas, players) {
   text('CF Wrapped',70,175,124)
   text('2026',70,353,210,gold)
   const dual = players.length===2
-  const result = dual ? Math.sign(compare(...players)) : 0
+  const result = dual ? Math.sign(matchup(...players).result) : 0
   const winner = result>0?0:1
   const width = dual?458:940
   players.forEach((p,i)=>{
@@ -42,7 +42,7 @@ function draw(canvas, players) {
       const y=978+j*132
       box(x+34,y,width-68,2,'#786da0')
       text(label,x+34,y+48,35,'#d2c6ed')
-      text(value,x+34,y+110,60)
+      text(value,x+34,y+110,60,'white',width-68)
     })
     ctx.save()
     ctx.translate(x+45,1564)
@@ -53,7 +53,7 @@ function draw(canvas, players) {
     text(dual?(result?(lose?'REJECTED':'WINNER'):'DRAW'):'JUDGED',18,72,62,accent,322)
     ctx.restore()
   })
-  text('Your year in wrong answers.',70,1820,60,gold)
+  text(dual?matchup(...players).reason:'Your year in wrong answers.',70,1820,60,gold)
 }
 
 export default function Score({players}) {
@@ -68,12 +68,13 @@ export default function Score({players}) {
     link.href=canvas.current.toDataURL('image/png')
     link.click()
   }
-  const result = players.length===2 && compare(...players)
+  const {result,reason} = players.length===2 ? matchup(...players) : {}
   return <section className="score">
     <div className="fireworks" aria-hidden="true">
       {Array.from({length:32},(_,i)=><i key={i} style={{'--angle':i*11.25+'deg','--reach':i%2?'33vmin':'47vmin'}}/>)}
     </div>
     {players.length===2 && <h2>{result?'@'+players[result>0?0:1].handle+' wins!':'It’s a draw!'}</h2>}
+    {reason && <p className="text-amber-300">{reason}</p>}
     <canvas ref={canvas} width="1080" height="1920" aria-label={players.map(p=>p.handle+' '+p.rank+' '+p.solved+' solved').join(' vs ')}/>
     <button className="primary" onClick={download}>Save scorecard ↓</button>
   </section>

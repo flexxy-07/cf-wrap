@@ -39,16 +39,19 @@ dialog p { margin:16px 0 }
 dialog::backdrop { background:#080522bb }
 h2 { font-size:clamp(22px,3vw,40px); font-weight:800; line-height:1.1 }
 .center { display:grid; min-height:100dvh; place-content:center }
-.story { width:min(900px,92%); padding:24px 0; gap:10px }
+.story { width:min(900px,92%); padding:16px 0; gap:10px }
 .story header { padding:10px 0 }
 .stage { flex:1; display:flex; gap:12px }
-.verdict { background:#362565; border-radius:26px; padding:clamp(22px,5vw,70px); flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; position:relative; overflow-wrap:anywhere }
+.verdict { background:#362565; border-radius:26px; padding:clamp(22px,4vw,48px); flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; position:relative; overflow-wrap:anywhere }
 .red { background:#d7263d }
 .green { background:#1fa971; color:#100d23 }
-.verdict strong { font-size:clamp(74px,14vw,186px); line-height:1; font-weight:800; letter-spacing:-.07em; margin:26px 0 }
+.verdict strong { font-size:clamp(62px,min(14vw,18dvh),160px); line-height:1; font-weight:800; letter-spacing:-.07em; margin:16px 0 }
 .verdict strong.word { font-size:clamp(42px,8vw,96px) }
-.verdict small { font-size:22px }
-.verdict p { font-size:clamp(23px,4vw,42px); line-height:1.12; margin-top:24px; font-weight:700 }
+.metric { margin:0 0 8px }
+.metric p { color:#ded6f8; font-size:clamp(17px,2.3vw,23px); line-height:1.25; margin-top:5px }
+.player-name { position:absolute; top:15px; left:8%; width:84%; font-weight:800; line-height:1.1 }
+.verdict small { font-size:clamp(18px,2.8vw,28px); font-weight:600; line-height:1.2 }
+.verdict p { font-size:clamp(19px,3vw,32px); line-height:1.12; margin-top:24px; font-weight:700 }
 .stamp { transform:rotate(-12deg); font-size:clamp(30px,5vw,68px); border:.08em solid; padding:0 .25em; line-height:1.1; width:fit-content; align-self:flex-end }
 nav .primary { width:auto; height:50px; margin:8px 0 }
 @media(max-width:760px){
@@ -68,13 +71,13 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
 .rival { margin-top:14px; color:#c6afff }
 .rival+.input { margin-top:12px }
 .score { margin:auto; text-align:center; overflow-wrap:anywhere; max-width:100% }
-.score canvas { width:min(85vw,33dvh); height:auto; margin:12px auto; border-radius:12px; border:1px solid #615a80 }
-.stage:has(.verdict:nth-child(2)) .verdict { padding:3vw }
+.score canvas { width:min(85vw,30dvh); height:auto; margin:12px auto; border-radius:12px; border:1px solid #615a80 }
+.stage:has(.verdict:nth-child(2)) .verdict { padding:64px min(3vw,32px) 24px; justify-content:center }
 .stage:has(.verdict:nth-child(2)) strong { font-size:min(9vw,88px) }
 .stage:has(.verdict:nth-child(2)) .word { font-size:min(5vw,46px) }
 @media(max-width:700px){
   .stage:has(.verdict:nth-child(2)) :is(h2,p,small) { font-size:4.2vw }
-  .stage:has(.verdict:nth-child(2)) .stamp { font-size:6vw; margin-top:20px }
+  .stage:has(.verdict:nth-child(2)) .stamp { font-size:6vw }
 }
 .stage { touch-action:pan-y }
 .story header strong,.story>p { overflow-wrap:anywhere }
@@ -111,3 +114,12 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
   .hero { padding-bottom:22px }
   .hero section>p { margin:8px 0 12px }
 }
+.stage:has(.verdict:nth-child(2)) .verdict:not(:has(.stamp))::before { content:""; height:1.26em; font-size:clamp(30px,5vw,68px) }
+@media(max-width:700px) {
+  .stage:has(.verdict:nth-child(2)) .verdict:not(:has(.stamp))::before { font-size:6vw }
+  .story header { padding:0 }
+  .story>p { font-size:14px; line-height:1.2 }
+}
+.verdict strong span { font-size:.55em; letter-spacing:-.025em }
+.aside { text-align:center; font-size:clamp(17px,2vw,22px); font-weight:600; color:#e2d8ff }
+.stage:has(.verdict:nth-child(2)) strong:has(span) { font-size:min(10vw,84px) }
