@@ -1,3 +1,4 @@
+import { cards } from '../src/cards.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { compare, summarize, rank } from '../src/stats.js'
@@ -48,4 +49,12 @@ test('validates both first, spaces requests across players and omits credentials
 test('distinguishes unknown handle and outage', async()=>{
   await assert.rejects(createLoader(()=>({json:()=>({status:'FAILED',comment:'handle: User not found'})}),()=>{})(['abc']),/find abc/)
   await assert.rejects(createLoader(()=>Promise.reject(),()=>{})(['abc']),/unavailable/)
+})
+test('zero TLE has its own roast and only losses get heartbreak',()=>{
+  const s = summarize('abc',[row(1)],[contest(1,1550,1500)])
+  const deck = cards(s).filter(Boolean)
+  assert.equal(deck.find(c=>c[0]==='Heartbreak')[1],-50)
+  assert.equal(deck.find(c=>c[0]==='Time limit exceeded')[3],null)
+  assert.ok(!deck.some(c=>c[0]==='Villain'))
+  assert.ok(!cards({...s,drop:null}).filter(Boolean).some(c=>c[0]==='Heartbreak'))
 })

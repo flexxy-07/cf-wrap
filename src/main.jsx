@@ -35,14 +35,15 @@ function Home({start}) {
           <button type="button" aria-expanded={dual} className="rival" onClick={()=>toggle(!dual)}>{dual?'− Remove rival':'+ Add a rival'}</button>
           {dual && <div className="input"><span>@</span><input id="rival" aria-label="Rival handle" required placeholder="Rival handle" spellCheck="false" autoCapitalize="none"/></div>}
           {error && <p role="alert">{error}</p>}
-          <button className="primary">Get my Wrapped <span>→</span></button>
+          <button className="primary">{dual?'Compare us':'Get my Wrapped'} <span>→</span></button>
         </form>
       </section>
       <Art/>
     </main>
     <footer>NO LOGIN &nbsp; • &nbsp; NO DATA SAVED <span>UNOFFICIAL CODEFORCES RECAP</span></footer>
     <dialog ref={dialog}><h2>How it works</h2><p>Enter a public handle. Your browser fetches submissions and rating changes directly from Codeforces and counts 2026 in your local time.</p>
-      <p>Use the arrows to move through the cards. Refresh to clear your results.</p>
+      <p>Swipe or use the arrows to move through the cards. Refresh to clear your results.</p>
+      <p>Most unique solves wins. Ties go to the hardest rated solve, then rating change.</p>
       <button className="primary" onClick={()=>dialog.current.close()}>Got it</button></dialog>
   </div>
 }
@@ -58,6 +59,7 @@ function Verdict({card:[title,value,joke,stamp,detail]}) {
 }
 
 function Story({players,reset}) {
+  const touch = useRef(null)
   const [index,set] = useState(0)
 
   const decks = players.map(cards)
@@ -75,8 +77,14 @@ function Story({players,reset}) {
   return <main className="story">
     <div className="flex gap-1">{[...deck,null].map((_,i)=><i key={i} className={'h-1 rounded grow '+(i<=index?'bg-amber-400':'bg-white/25')}/>)}</div>
     <header><strong>{players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
-    {players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. Rating stats are unavailable.</p>)}
-    <div className="stage" key={index} aria-live="polite">
+    {index===0 && players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. Rating stats are unavailable.</p>)}
+    <div className="stage" key={index}
+      onTouchStart={e=>{touch.current=e.touches[0].clientX}}
+      onTouchEnd={e=>{
+        const delta=e.changedTouches[0].clientX-touch.current
+        if(delta < -60 && !last) set(index+1)
+        if(delta > 60 && index) set(index-1)
+      }} aria-live="polite">
       {last?<Score players={players}/>:deck[index].map((card,i)=><Verdict key={i} card={card||[deck[index].find(Boolean)[0],"—","No data"]}/>)}
     </div>
     <nav className="flex items-center justify-between gap-4">

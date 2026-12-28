@@ -18,10 +18,10 @@ header button span { display:inline-grid; place-items:center; border:1px solid; 
 .logo { width:32px; height:30px; background:linear-gradient(#ffb000 0 0) left bottom/8px 65%,linear-gradient(#648aff 0 0) center/8px 100%,linear-gradient(#ff495b 0 0) right bottom/8px 45%; background-repeat:no-repeat }
 .hero { flex:1; display:grid; grid-template-columns:53% 47%; align-items:center; padding:32px 0 }
 .hero section { padding-left:5%; z-index:1 }
-h1 { font-size:clamp(52px,7.45vw,100px); font-weight:800; line-height:.95; letter-spacing:-.075em }
+h1 { font-size:clamp(52px,7.1vw,100px); font-weight:800; line-height:.95; letter-spacing:-.038em; word-spacing:.035em }
 em { color:var(--gold); font-style:normal; font-size:1.46em; text-shadow:0 .045em #a44119 }
 .hero section>p,.center p { font-size:clamp(21px,2.3vw,32px); letter-spacing:-.035em; margin:20px 0 36px; color:#e4def5 }
-.art { width:112%; margin-left:-8% }
+.art { width:110%; margin-left:-8% }
 form { max-width:min(425px,95%) }
 label { display:block; font-weight:700; margin-bottom:8px }
 .input,.primary { border-radius:13px; height:62px; display:flex; align-items:center; padding:0 20px; font-size:20px; gap:12px }
@@ -55,7 +55,7 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
   .hero { display:flex; flex-direction:column-reverse; justify-content:center; padding:10px 0 32px }
   .hero section { padding:0; width:min(430px,100%) }
   .art { width:min(66vw,30dvh); margin:-12px auto 0 }
-  h1 { font-size:min(14.6vw,70px) }
+  h1 { font-size:min(14vw,70px) }
   .hero section>p { margin:12px 0 20px }
   form { max-width:none }
   .input,.primary { height:54px }
@@ -68,11 +68,46 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
 .rival { margin-top:14px; color:#c6afff }
 .rival+.input { margin-top:12px }
 .score { margin:auto; text-align:center; overflow-wrap:anywhere; max-width:100% }
-.score canvas { width:min(85vw,35dvh); height:auto; margin:12px auto; border-radius:12px; border:1px solid #615a80 }
+.score canvas { width:min(85vw,33dvh); height:auto; margin:12px auto; border-radius:12px; border:1px solid #615a80 }
 .stage:has(.verdict:nth-child(2)) .verdict { padding:3vw }
 .stage:has(.verdict:nth-child(2)) strong { font-size:min(9vw,88px) }
 .stage:has(.verdict:nth-child(2)) .word { font-size:min(5vw,46px) }
 @media(max-width:700px){
   .stage:has(.verdict:nth-child(2)) :is(h2,p,small) { font-size:4.2vw }
   .stage:has(.verdict:nth-child(2)) .stamp { font-size:6vw; margin-top:20px }
+}
+.stage { touch-action:pan-y }
+.story header strong,.story>p { overflow-wrap:anywhere }
+.fireworks { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:1 }
+.fireworks i { position:absolute; top:50%; left:50%; width:8px; height:24px; background:var(--gold); opacity:0 }
+.fireworks i:nth-child(3n) { background:#47e7a9 }
+.fireworks i:nth-child(3n+1) { background:#ff5060 }
+@keyframes slam {
+  from { opacity:0; transform:rotate(-24deg) scale(2.3) }
+  75% { opacity:1; transform:rotate(-12deg) scale(.91) }
+}
+@keyframes enter {
+  from { opacity:0; transform:translateY(12px) }
+}
+@keyframes burst {
+  0% { opacity:1; transform:rotate(var(--angle)) translateY(2vmin) }
+  70% { opacity:1 }
+  100% { opacity:0; transform:rotate(var(--angle)) translateY(var(--reach)) scale(.4) }
+}
+@keyframes float {
+  50% { translate:0 -7px }
+}
+@media(prefers-reduced-motion:no-preference){
+  .stamp { animation:slam .32s .18s backwards }
+  .verdict { animation:enter .24s ease-out }
+  .fireworks i { animation:burst .85s ease-out both }
+  .score canvas { animation:enter .5s .45s backwards }
+  .cup,.center h1 { animation:float 3s ease-in-out infinite }
+  .primary:active { translate:0 3px; box-shadow:0 2px #ac5013 }
+}
+@media(max-height:750px) and (max-width:760px){
+  .art { width:21dvh }
+  h1 { font-size:min(13.5vw,8dvh) }
+  .hero { padding-bottom:22px }
+  .hero section>p { margin:8px 0 12px }
 }

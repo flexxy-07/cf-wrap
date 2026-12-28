@@ -70,6 +70,9 @@ export default function Score({players}) {
   }
   const result = players.length===2 && compare(...players)
   return <section className="score">
+    <div className="fireworks" aria-hidden="true">
+      {Array.from({length:32},(_,i)=><i key={i} style={{'--angle':i*11.25+'deg','--reach':i%2?'33vmin':'47vmin'}}/>)}
+    </div>
     {players.length===2 && <h2>{result?'@'+players[result>0?0:1].handle+' wins!':'It’s a draw!'}</h2>}
     <canvas ref={canvas} width="1080" height="1920" aria-label={players.map(p=>p.handle+' '+p.rank+' '+p.solved+' solved').join(' vs ')}/>
     <button className="primary" onClick={download}>Save scorecard ↓</button>

@@ -31,13 +31,18 @@ test('solo cards and refresh',async({page})=>{
 })
 test('mobile versus scorecard and PNG',async({page})=>{
   await page.setViewportSize({width:375,height:812})
+  await page.emulateMedia({reducedMotion:'reduce'})
   await mock(page)
+  await page.screenshot({path:test.info().outputPath('mobile.png')})
   await page.getByText('+ Add a rival').click()
   await page.locator('#rival').fill('rival')
   await page.locator('form .primary').click()
   await expect(page.locator('.verdict')).toHaveCount(2,{timeout:13000})
   for(let i=0;i<9;i++) await page.getByText('Next →').click()
   await expect(page.getByText('@mock_user wins!')).toBeVisible()
+  expect(await page.evaluate(()=>document.getAnimations().length)).toBe(0)
+  await page.screenshot({path:test.info().outputPath('score.png')})
+  await expect(page.getByText('Save scorecard ↓')).toBeInViewport({ratio:1})
   const pending = page.waitForEvent('download')
   await page.getByText('Save scorecard ↓').click()
   const download = await pending
