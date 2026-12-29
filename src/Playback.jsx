@@ -39,12 +39,3 @@ export function Progress({count,index,dual,paused,onNext}) {
       <i key={i} className={i<=index?'filled':''} data-playing={i===index && index<count-1 || undefined}/>)}
   </div>
 }
-
-export function PlaybackButton({paused,toggle}) {
-  return <button className="playback" onClick={toggle} aria-label={paused?'Resume recap':'Pause recap'}>
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor">
-      <path d={paused?'M4 2L16 9 4 16Z':'M3 2h4v14H3zM11 2h4v14h-4z'}/>
-    </svg>
-    {paused?'Play':'Pause'}
-  </button>
-}

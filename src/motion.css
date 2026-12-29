@@ -78,8 +78,6 @@
   .judging main,.story header { animation:flick .27s ease-out backwards; --dir:1 }
 }
 .story-controls { display:flex; align-items:center; flex:none; gap:clamp(10px,2vw,22px); margin-left:8px }
-.playback { display:flex; align-items:center; justify-content:center; gap:4px; min-height:40px; color:#ffce5c }
-.story-controls .playback:focus-visible { outline-offset:1px }
 .progress [data-playing]::before { transition:none; transform:scaleX(var(--played,0)) }
 .progress [data-playing] { background:#ffb00045 }
 @media(prefers-reduced-motion:reduce) {
@@ -87,6 +85,11 @@
 }
 @media(max-width:370px) {
   .story-controls { gap:8px }
-  .playback { gap:2px }
   .story header strong { font-size:16px }
+}
+.stage:not(:has(.score)), .stage .verdict * {
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+  cursor:pointer;
 }

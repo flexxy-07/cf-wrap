@@ -1,4 +1,4 @@
-import { Progress, PlaybackButton } from './Playback'
+import { Progress } from './Playback'
 import { FaceOffBadge, RoundVerdict, Victory } from './FaceOff'
 import { roundResult, rivalCard } from './rounds'
 import Judging from './Judging'
@@ -68,7 +68,7 @@ function Home({start}) {
       <Art/>
     </main>
     <dialog ref={dialog}><h2>How it works</h2><p>Enter a public handle. Your browser fetches submissions and rating changes directly from Codeforces and counts January 1 through December 31, 2026 in your local time. Lifetime totals and rolling profile stats cover different periods.</p>
-      <p>Cards play automatically. Pause or hold a card to read longer. Swipe or use the arrows to skip. Refresh to clear your results.</p>
+      <p>Cards play automatically. Tap a card to advance. Hold to pause and release to resume. Swipe or use the arrows to skip. Space toggles autoplay. Refresh to clear your results.</p>
       <p>Most unique solves wins. Ties go to the hardest rated solve, then rating change.</p>
       <button className="primary" onClick={()=>dialog.current.close()}>Got it</button></dialog>
   </div>
@@ -124,6 +124,25 @@ function Verdict({handle,won,card:[title,value,joke,stamp,detail]}) {
 
 function Story({players,reset}) {
   const touch = useRef(null)
+  const press = useRef(null)
+  function startPress(e) {
+    if (!e.isPrimary || e.button!==0 || last) {
+      press.current=null
+      return
+    }
+    press.current={x:e.clientX,y:e.clientY,time:e.timeStamp,index}
+    setHolding(true)
+  }
+  function trackPress(e) {
+    const p=press.current
+    if (p && Math.hypot(e.clientX-p.x,e.clientY-p.y)>10) press.current=null
+  }
+  function tap(e) {
+    const p=press.current
+    press.current=null
+    if (last || !p || p.index!==index || e.timeStamp-p.time>350) return
+    if (Math.hypot(e.clientX-p.x,e.clientY-p.y)<=10) move(1)
+  }
   const [paused,setPaused] = useState(false)
   const [holding,setHolding] = useState(false)
   const togglePlayback = ()=>setPaused(value=>!value)
@@ -176,6 +195,7 @@ function Story({players,reset}) {
     e.currentTarget.classList.add('dragging')
   }
   function release(e) {
+    if (e.type==='touchcancel') press.current=null
     const start = touch.current
     touch.current=null
     const end = e.changedTouches[0]
@@ -211,7 +231,7 @@ function Story({players,reset}) {
       onNext={()=>{if(target.current===index) move(1)}}/>
     <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{round ? 'Round '+(index+1) : dual ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong>
       <div className="story-controls">
-        {!last && <PlaybackButton paused={paused} toggle={togglePlayback}/>}
+        {!last && paused && <span className="text-amber-300">Paused</span>}
         <button onClick={reset}>Close ×</button>
       </div>
     </header>
@@ -225,7 +245,9 @@ function Story({players,reset}) {
       <p>{round ? round.rule : descriptions[title]}</p>
     </div>}
     <div className={round?'stage face-off':'stage'} key={index}
-      onPointerDown={e=>{ if (!last && e.isPrimary && e.button===0) setHolding(true) }}
+      onPointerDown={startPress} onPointerMove={trackPress}
+      onPointerCancel={()=>{press.current=null}} onClick={tap}
+      onContextMenu={e=>{if (!last) e.preventDefault()}}
       onTouchStart={e=>{touch.current=e.touches.length===1 ? e.touches[0] : null}}
       onTouchMove={drag} onTouchCancel={release} onTouchEnd={release} aria-live="polite">
       {last?<Score players={players}/>:deck[index].map((card,i)=>{
