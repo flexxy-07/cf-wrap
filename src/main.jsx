@@ -137,7 +137,7 @@ function Story({players,reset}) {
   },[index,last,reset])
   return <main className="story">
     <div className="flex gap-1">{[...deck,null].map((_,i)=><i key={i} className={'h-1 rounded grow '+(i<=index?'bg-amber-400':'bg-white/25')}/>)}</div>
-    <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{dual && !last ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
+    <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{dual ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
     {index===0 && players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. {p.rating != null ? 'Rank carried over from before 2026.' : 'No rating history through 2026.'}</p>)}
     {!last && <div className="metric" aria-live="polite">
       <h2>{title}</h2>

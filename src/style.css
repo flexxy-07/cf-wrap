@@ -65,8 +65,6 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
 }
 .rival { margin-top:14px; color:#c6afff }
 .rival+.input { margin-top:12px }
-.score { margin:auto; text-align:center; overflow-wrap:anywhere; max-width:100% }
-.score canvas { width:min(85vw,30dvh); height:auto; margin:12px auto; border-radius:12px; border:1px solid #615a80 }
 .stage:has(.verdict:nth-child(2)) .verdict { padding:64px min(3vw,32px) 24px; justify-content:center }
 .stage:has(.verdict:nth-child(2)) strong { font-size:min(9vw,88px) }
 @media(max-width:700px){
@@ -98,7 +96,6 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
   .stamp { animation:slam .32s .18s backwards }
   .verdict { animation:enter .24s ease-out }
   .fireworks i { animation:burst .85s ease-out both }
-  .score canvas { animation:enter .5s .45s backwards }
   .cup { animation:float 3s ease-in-out infinite }
   .primary:active { translate:0 3px; box-shadow:0 2px #ac5013 }
 }
