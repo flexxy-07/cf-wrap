@@ -2,7 +2,7 @@
 
 [Open CF Recap](https://cf-recap.vercel.app)
 
-**Your year in wrong answers.** Enter a Codeforces handle for a 2026 recap. Add a rival to compare stats side by side. Swipe, tap Next or Back, or use the arrow keys. Save the final scorecard as a 1080 × 1920 PNG.
+**Your year in wrong answers.** Enter a Codeforces handle for a 2026 recap. Add a rival to compare stats side by side. Solo cards advance every 6 seconds and rival rounds every 8 seconds. Pause with the playback button or hold a card to read longer. Switching tabs pauses the timer. Swipe, tap Next or Back, or use the arrow keys to skip. Playback stops on the scorecard. Save the final scorecard as a 1080 × 1920 PNG.
 
 ## Run locally
 

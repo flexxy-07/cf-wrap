@@ -1,3 +1,4 @@
+import { Progress, PlaybackButton } from './Playback'
 import { FaceOffBadge, RoundVerdict, Victory } from './FaceOff'
 import { roundResult, rivalCard } from './rounds'
 import Judging from './Judging'
@@ -67,7 +68,7 @@ function Home({start}) {
       <Art/>
     </main>
     <dialog ref={dialog}><h2>How it works</h2><p>Enter a public handle. Your browser fetches submissions and rating changes directly from Codeforces and counts January 1 through December 31, 2026 in your local time. Lifetime totals and rolling profile stats cover different periods.</p>
-      <p>Swipe or use the arrows to move through the cards. Refresh to clear your results.</p>
+      <p>Cards play automatically. Pause or hold a card to read longer. Swipe or use the arrows to skip. Refresh to clear your results.</p>
       <p>Most unique solves wins. Ties go to the hardest rated solve, then rating change.</p>
       <button className="primary" onClick={()=>dialog.current.close()}>Got it</button></dialog>
   </div>
@@ -123,6 +124,20 @@ function Verdict({handle,won,card:[title,value,joke,stamp,detail]}) {
 
 function Story({players,reset}) {
   const touch = useRef(null)
+  const [paused,setPaused] = useState(false)
+  const [holding,setHolding] = useState(false)
+  const togglePlayback = ()=>setPaused(value=>!value)
+  useEffect(()=>{
+    const releaseHold = ()=>setHolding(false)
+    window.addEventListener('pointerup',releaseHold)
+    window.addEventListener('pointercancel',releaseHold)
+    window.addEventListener('blur',releaseHold)
+    return ()=>{
+      window.removeEventListener('pointerup',releaseHold)
+      window.removeEventListener('pointercancel',releaseHold)
+      window.removeEventListener('blur',releaseHold)
+    }
+  },[])
   const transition = useRef(null)
   const target = useRef(0)
   const [{index,direction},navigate] = useState({index:0,direction:'forward'})
@@ -133,6 +148,7 @@ function Story({players,reset}) {
     // Input can arrive while the browser is still capturing the previous frame.
     const next = target.current + delta
     if (next<0 || next>deck.length) return
+    setHolding(false)
     target.current = next
     const advance = () => navigate({index:next,direction:delta>0?'forward':'back'})
     transition.current?.skipTransition()
@@ -182,14 +198,23 @@ function Story({players,reset}) {
       if (e.key==='ArrowRight') move(1)
       if (e.key==='ArrowLeft') move(-1)
       if (e.key==='Escape') reset()
+      if (!last && e.code==='Space' && !e.repeat && !e.target.closest('button')) {
+        e.preventDefault()
+        togglePlayback()
+      }
     }
     window.addEventListener('keydown',key)
     return ()=>window.removeEventListener('keydown',key)
   },[index,last,reset])
   return <main className="story" data-direction={direction}>
-    <div className="progress flex gap-1" aria-hidden="true">{[...deck,null].map((_,i)=>
-      <i key={i} className={i<=index?'filled':''}/>)}</div>
-    <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{round ? 'Round '+(index+1) : dual ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
+    <Progress count={deck.length+1} index={index} dual={dual} paused={paused || holding}
+      onNext={()=>{if(target.current===index) move(1)}}/>
+    <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{round ? 'Round '+(index+1) : dual ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong>
+      <div className="story-controls">
+        {!last && <PlaybackButton paused={paused} toggle={togglePlayback}/>}
+        <button onClick={reset}>Close ×</button>
+      </div>
+    </header>
     {index===0 && !dual && players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. {p.rating != null ? 'Rank carried over from before 2026.' : 'No rating history through 2026.'}</p>)}
     {dual && index===0 && players.some(p=>!p.contests) && <p className="text-sm text-violet-200">
       {players.every(p=>!p.contests) ? 'Neither player had a rated contest in 2026.' :
@@ -200,6 +225,7 @@ function Story({players,reset}) {
       <p>{round ? round.rule : descriptions[title]}</p>
     </div>}
     <div className={round?'stage face-off':'stage'} key={index}
+      onPointerDown={e=>{ if (!last && e.isPrimary && e.button===0) setHolding(true) }}
       onTouchStart={e=>{touch.current=e.touches.length===1 ? e.touches[0] : null}}
       onTouchMove={drag} onTouchCancel={release} onTouchEnd={release} aria-live="polite">
       {last?<Score players={players}/>:deck[index].map((card,i)=>{
