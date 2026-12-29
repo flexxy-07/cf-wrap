@@ -218,3 +218,35 @@ test('buttons, arrows and swipes animate in the direction of travel',async({page
   await expect(page.locator('h2')).toHaveText('Villain')
   await expect(page.locator('.progress .filled')).toHaveCount(3)
 })
+test('homepage party stays inside the artwork and respects reduced motion',async({page})=>{
+  await page.goto('/')
+  await page.evaluate(()=>document.fonts.ready)
+  const art = page.locator('.hero .art')
+  const delays = await art.locator('.bloom').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).animationDelay))
+  expect(new Set(delays).size).toBe(4)
+  for(const [width,height] of [[1280,760],[375,812]]){
+    await page.setViewportSize({width,height})
+    const frames = []
+    for (const time of [900,2700,4500,6300]) {
+      frames.push(await art.evaluate((svg,t)=>{
+        for (const a of svg.getAnimations({subtree:true})){
+          a.pause()
+          a.currentTime=t
+        }
+        const blooms = [...svg.querySelectorAll('.bloom')]
+        return {
+          active:blooms.filter(n=>Number(getComputedStyle(n).opacity)>.1).length,
+          lift:getComputedStyle(svg.querySelector('.trophy')).transform,
+          form:document.querySelector('form').getBoundingClientRect().top
+        }
+      },time))
+      if(time===900) await page.screenshot({path:test.info().outputPath('party'+width+'.png')})
+    }
+    expect(frames.every(f=>f.active>0 && f.active<=2)).toBe(true)
+    expect(new Set(frames.map(f=>f.lift)).size).toBeGreaterThan(1)
+    expect(new Set(frames.map(f=>f.form)).size).toBe(1)
+  }
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect.poll(()=>art.evaluate(svg=>svg.getAnimations({subtree:true}).length)).toBe(0)
+  await expect(page.locator('#player')).toBeInViewport()
+})

@@ -93,7 +93,7 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
 @media(prefers-reduced-motion:no-preference){
   .stamp { animation:slam .28s .28s backwards }
   .fireworks i { animation:burst .85s ease-out both }
-  .cup { animation:float 3s ease-in-out infinite }
+
   .primary:active { translate:0 3px; box-shadow:0 2px #ac5013 }
 }
 @media(max-height:750px) and (max-width:760px){
@@ -109,3 +109,39 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
 .verdict strong span { font-size:.55em; letter-spacing:-.025em }
 .aside { text-align:center; font-size:clamp(17px,2vw,22px); font-weight:600; color:#e2d8ff }
 .stage:has(.verdict:nth-child(2)) strong:has(span) { font-size:min(10vw,84px) }
+
+/* Animate the homepage only. The same SVG is also printed on the scorecard. */
+@keyframes trophyLift {
+  0%,100% { transform:translateY(0) rotate(-1deg) }
+  50% { transform:translateY(-13px) rotate(1.5deg) }
+}
+@keyframes trophyShade {
+  50% { transform:scaleX(.87); opacity:.65 }
+}
+@keyframes rimFlash {
+  0%,62%,82%,100% { opacity:0; transform:scale(.3) }
+  69% { opacity:1; transform:scale(1.06) }
+  74% { opacity:.95; transform:scale(.8) }
+}
+@keyframes skyBurst {
+  0% { opacity:0; transform:scale(.12) }
+  4% { opacity:1; transform:scale(.68) }
+  12% { opacity:1; transform:scale(1) }
+  30% { opacity:.78; transform:translateY(4px) scale(1.04) }
+  52% { opacity:0; transform:translateY(14px) scale(1.12) }
+  100% { opacity:0; transform:scale(.12) }
+}
+@keyframes confettiDrift {
+  to { translate:5px 14px; rotate:35deg }
+}
+@keyframes partyTwinkle {
+  50% { opacity:.35; scale:.62 }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .hero .trophy { transform-origin:280px 430px; animation:trophyLift 4.2s ease-in-out infinite }
+  .hero .trophy-shadow { transform-origin:280px 480px; animation:trophyShade 4.2s ease-in-out infinite }
+  .hero .rim-glint { transform-origin:208px 120px; animation:rimFlash 5.8s -3.1s ease-in-out infinite }
+  .hero .bloom { animation:skyBurst 7.2s ease-out infinite }
+  .hero .flutter { animation:confettiDrift 3s ease-in-out infinite alternate }
+  .hero .sparkle { animation:partyTwinkle 3.6s ease-in-out infinite }
+}

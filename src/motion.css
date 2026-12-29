@@ -75,5 +75,5 @@
   .numbers p { animation:flick .28s .075s backwards }
   .scene .pixel-art { animation:spawn .42s .06s ease-out backwards }
   .page-count,.aside,.finish { animation:flick .26s ease-out backwards }
-  .hero,.judging main,.story header { animation:flick .27s ease-out backwards; --dir:1 }
+  .judging main,.story header { animation:flick .27s ease-out backwards; --dir:1 }
 }
