@@ -14,14 +14,10 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 export function createLoader(request = fetch, wait = sleep) {
   let ready = Promise.resolve()
-  let resumeAt = 0
-  function call(method, handle, extra, {signal, onProgress}, step, page = 1) {
-    const report = (until = 0) => onProgress?.({method,handle,step,page,until,started:Date.now()})
-    if (resumeAt > Date.now()) report(resumeAt)
+  function call(method, handle, extra, {signal}) {
     let sent = false
     const result = ready.then(async () => {
       signal?.throwIfAborted()
-      report()
       sent = true
       let data
       try {
@@ -39,7 +35,6 @@ export function createLoader(request = fetch, wait = sleep) {
     })
     const cooldown = () => {
       if (!sent) return
-      resumeAt = Date.now() + 2100
       return wait(2100)
     }
     ready = result.then(cooldown, cooldown)
@@ -50,15 +45,14 @@ export function createLoader(request = fetch, wait = sleep) {
     const players = []
     for (const handle of handles) {
       const rows = []
-      const step = players.length * 2 + 1
       const count = 5000
       // Codeforces returns newest first. Stop after crossing the local January boundary.
       for (let from = 1; ; from += count) {
-        const batch = await call('status', handle, '&from=' + from + '&count=' + count, options, step, 1 + (from-1)/count)
+        const batch = await call('status', handle, '&from=' + from + '&count=' + count, options)
         rows.push(...batch)
         if (batch.length < count || batch.at(-1).creationTimeSeconds < new Date(2026,0,1)/1000) break
       }
-      players.push(summarize(handle, rows, await call('rating', handle, '', options, step+1)))
+      players.push(summarize(handle, rows, await call('rating', handle, '', options)))
     }
     return players
   }

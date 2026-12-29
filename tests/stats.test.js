@@ -97,16 +97,16 @@ test('winner explanation uses the deciding stat in player order',()=>{
   assert.equal(matchup(a,{...a,hardest:{rating:800}}).reason,'Hardest problem rating · 900 vs 800')
   assert.equal(matchup(a,{...a,change:-5}).reason,'Rating change · 10 vs -5')
 })
-test('loading reports extra pages before advancing to ratings', async()=>{
+test('pagination collects every submission before loading ratings',async()=>{
   const stages = []
   const load = createLoader(url=>{
+    stages.push(new URL(url).searchParams.get('from') ?? 'rating')
     if(url.includes('user.rating')) return response([])
     return response(url.includes('from=1&')?Array(5000).fill(row(2)):[row(1)])
   },()=>{})
-  await load(['example'],{onProgress:({step,page,until})=>{
-    if(!until) stages.push([step,page])
-  }})
-  assert.deepEqual(stages,[[1,1],[1,2],[2,1]])
+  const [player] = await load(['example'])
+  assert.deepEqual(stages,['1','5001','rating'])
+  assert.equal(player.total,5001)
 })
 test('prophecy varies across recaps and players and uses real stats',()=>{
   const s = summarize('abc',[row(1)],[])

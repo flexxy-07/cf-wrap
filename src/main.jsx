@@ -15,13 +15,13 @@ function Home({start}) {
   const [dual,toggle] = useState(false)
   const dialog = useRef()
   const [error,setError] = useState('')
-  const [progress,setProgress] = useState(null)
+  const [loadingHandles,setLoadingHandles] = useState(null)
   const active = useRef()
   const fields = useRef({})
   function cancel() {
     active.current?.abort()
     active.current = null
-    setProgress(null)
+    setLoadingHandles(null)
   }
   async function submit(e) {
     e.preventDefault()
@@ -33,18 +33,18 @@ function Home({start}) {
     const {signal} = controller
     setError('')
     try {
-      const players = await load(dual?[handle,rival]:[handle], {
-        signal, onProgress:info=>{ if (!signal.aborted) setProgress(info) }
-      })
+      const handles = dual ? [handle,rival] : [handle]
+      setLoadingHandles(handles)
+      const players = await load(handles,{signal})
       if (!signal.aborted) start(players)
     } catch (err) {
       if (!signal.aborted) {
         setError(err.message)
-        setProgress(null)
+        setLoadingHandles(null)
       }
     }
   }
-  if (progress) return <Judging progress={progress} dual={dual} cancel={cancel}/>
+  if (loadingHandles) return <Judging handles={loadingHandles} cancel={cancel}/>
   return <div className="shell">
     <header><strong className="flex items-center gap-3"><i className="logo"/>CF Wrapped</strong>
       <button onClick={()=>dialog.current.showModal()}>How it works <span>?</span></button>

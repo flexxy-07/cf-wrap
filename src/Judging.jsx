@@ -49,57 +49,91 @@ function Judge() {
   </svg>
 }
 
-const notes = [
-  'Every “one last try” counts.',
-  'Midnight submissions count as cardio.',
-  'Some problems hold grudges.',
-  'Preheating the roast.'
-]
+function Challenger({handle,rival}) {
+  return <div className={'challenger '+(rival?'berry':'mint')}>
+    <svg viewBox="0 0 64 64" shapeRendering="crispEdges" aria-hidden="true">
+      <path fill="currentColor" opacity=".25" d="M5 56h54v3H5zm7 3h40v2H12z"/>
+      <g className="fighter">
+        <g className="helmet">
+          {rival ? <>
+            <path fill="#100c21" d="M10 22V5h5v4h5v4h24V9h5V5h5v17z"/>
+            <path fill="currentColor" d="M13 19v-9h2v3h3v3h28v-3h3v-3h2v9z"/>
+          </> : <>
+            <path fill="#ffb000" d="M29 4h6v6h-6z"/>
+            <path fill="#fff7bc" d="M29 4h3v3h-3z"/>
+            <path fill="currentColor" d="M31 10h2v6h-2z"/>
+          </>}
+          <path fill="#100c21" d="M16 13h32v4h6v6h4v13h-5v5H11v-5H6V23h4v-6h6z"/>
+          <path fill="var(--shade)" d="M13 19h38v19H13zM8 25h4v9H8zm44 0h4v9h-4z"/>
+          <path fill="currentColor" d="M17 15h30v4h4v14H15V19h2z"/>
+          <path fill="#fff9ee" d="M18 16h15v2H18zm-3 4h3v6h-3z"/>
+          <path fill="#16122d" d="M21 21h28v3h2v10h-3v2H21v-2h-2V24h2z"/>
+          <g className="duel-eyes" fill="currentColor">
+            <path d="M25 25h3v2h4v5h-5v-3h-2zm19 0h-3v2h-4v5h5v-3h2z"/>
+          </g>
+        </g>
+        <path fill="#100c21" d="M19 40h26v5h6v9H38v-4H25v4H14v-8h5z"/>
+        <path fill="var(--shade)" d="M17 48h7v4h-7zm23-1h8v5h-8z"/>
+        <path fill="currentColor" d="M23 40h18v7H23z"/>
+        <path fill="#15122b" d="M29 41h8v2h-8zm2 2h4v2h-4z"/>
+        <path fill="#ffb000" d="M18 38h26v3H18zM7 39h11v3H7zm-4 3h8v3H3z"/>
+        <g className="glove">
+          <path fill="#100c21" d="M43 37h4v-3h9v3h3v9h-4v3H43z"/>
+          <path fill="currentColor" d="M46 39h3v-3h6v3h2v5H46z"/>
+          <path fill="var(--shade)" d="M46 44h8v3h-8z"/>
+        </g>
+      </g>
+    </svg>
+    <strong>@{handle}</strong>
+  </div>
+}
 
-export default function Judging({progress,dual,cancel}) {
-  const {method,handle,step,page,until,started} = progress
-  const [now,tick] = useState(Date.now)
-  const [opened] = useState(Date.now)
-  const total = dual ? 4 : 2
+const soloLines = ['Wrapping up your year.', 'Picking out your greatest hits.', 'Saving room for the roast.']
+const duelLines = ['Two handles. One scoreboard.', 'May the best debugger win.', 'Getting the verdict stamps ready.', 'Both keyboards plead innocent.']
+
+export default function Judging({handles,cancel}) {
+  const dual = handles.length===2
+  const lines = dual ? duelLines : soloLines
+  const [beat,setBeat] = useState(0)
   useEffect(()=>{
-    const timer = setInterval(()=>tick(Date.now()),until ? 100 : 500)
+    const timer = setInterval(()=>setBeat(n=>n+1),2500)
     const key = e=>{if(e.key==='Escape') cancel()}
     window.addEventListener('keydown',key)
     return ()=>{
       clearInterval(timer)
       window.removeEventListener('keydown',key)
     }
-  },[until,cancel])
-  const remaining = Math.max(0,until-Math.max(now,started))
-  const task = method==='rating' ? 'Rating history' : 'Submissions'+(page>1?' · Page '+page:'')
-  const slow = !until && now-started>7000
+  },[cancel])
+  const slow = beat >= (dual ? 6 : 4)
   return <div className="shell judging">
     <header>
       <strong className="flex items-center gap-3"><i className="logo"/>CF Wrapped</strong>
       <button onClick={cancel} autoFocus>Cancel ×</button>
     </header>
-    <main>
-      <Judge/>
-      <h1>Judging<span aria-hidden="true">...</span></h1>
-      <div role="status" aria-atomic="true">
-        <p className="judged">@{handle}</p>
-        <div className="task">
-          <b>{task}</b>
-          <span>Step {step} of {total}</span>
+    <main className={dual?'duel':''}>
+      {dual ? <>
+        <h1>Head to head</h1>
+        <div className="arena">
+          <Challenger handle={handles[0]}/>
+          <div className="versus">
+            <svg aria-hidden="true" viewBox="0 0 60 90" fill="#ffb000" shapeRendering="crispEdges">
+              <path d="M35 0h12L33 30h18L14 90l12-40H9z"/>
+            </svg>
+            <b>VS</b>
+          </div>
+          <Challenger handle={handles[1]} rival/>
         </div>
+      </> : <>
+        <Judge/>
+        <h1>Judging<span>…</span></h1>
+        <p className="judged">@{handles[0]}</p>
+      </>}
+      <div role="status">
+        <span className="sr-only">{slow?'Still preparing your recap.':dual?'Preparing your matchup.':'Preparing your recap.'}</span>
+        <p aria-hidden="true" className="quip" key={slow?'slow':beat}>
+          {slow?'Taking a little longer. We’re still here.':lines[beat%lines.length]}
+        </p>
       </div>
-      <div className="segments" aria-hidden="true">
-        {Array.from({length:total},(_,i)=><div key={i} className={i+1<step?'done':i+1===step?'current':''}>
-          {i+1===step && until>0 && <i style={{width:(100-remaining/21)+'%'}}/>}
-          {i+1===step && !until && <i className="scan"/>}
-        </div>)}
-      </div>
-      <div className="timing">
-        {remaining>0 ? <>Next Codeforces request in <b>{(remaining/1000).toFixed(1)}s</b></>
-          : slow ? <>Still waiting for Codeforces · {Math.floor((now-started)/1000)}s</>
-          : 'Fetching from Codeforces…'}
-      </div>
-      <p className="quip">{notes[Math.floor((now-opened)/3500)%notes.length]}</p>
     </main>
   </div>
 }
