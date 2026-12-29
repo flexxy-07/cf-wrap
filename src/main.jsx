@@ -1,3 +1,4 @@
+import { SoundButton, useSound } from './Sound'
 import { Progress } from './Playback'
 import { FaceOffBadge, RoundVerdict, Victory } from './FaceOff'
 import { roundResult, rivalCard } from './rounds'
@@ -14,7 +15,7 @@ import CardArt from './CardArt'
 import { load } from './api'
 import { storyDecks, descriptions, missingDetail } from './cards'
 
-function Home({start}) {
+function Home({start,sound}) {
   const [dual,toggle] = useState(false)
   const dialog = useRef()
   const [error,setError] = useState('')
@@ -28,6 +29,7 @@ function Home({start}) {
   }
   async function submit(e) {
     e.preventDefault()
+    sound.unlock()
     const handle = e.currentTarget.elements.player.value.trim()
     const rival = e.currentTarget.elements.rival?.value.trim()
     fields.current = {handle,rival}
@@ -50,7 +52,10 @@ function Home({start}) {
   if (loadingHandles) return <Judging handles={loadingHandles} cancel={cancel}/>
   return <div className="shell">
     <header><strong className="flex items-center gap-3"><i className="logo"/>CF Recap</strong>
-      <button onClick={()=>dialog.current.showModal()}>How it works <span>?</span></button>
+      <div className="flex items-center gap-1 sm:gap-4">
+        <SoundButton sound={sound}/>
+        <button onClick={()=>dialog.current.showModal()}>How it works <span>?</span></button>
+      </div>
     </header>
     <main className="hero">
       <section>
@@ -122,7 +127,7 @@ function Verdict({handle,won,card:[title,value,joke,stamp,detail]}) {
   </section>
 }
 
-function Story({players,reset}) {
+function Story({players,reset,sound}) {
   const touch = useRef(null)
   const press = useRef(null)
   function startPress(e) {
@@ -210,6 +215,9 @@ function Story({players,reset}) {
     e.currentTarget.style.removeProperty('--drag')
   }
   const last = index === deck.length
+  useEffect(()=>{
+    sound.cue(last ? 'finish' : index===0 && direction==='forward' ? 'start' : direction)
+  },[index])
   const title = deck[index]?.find(Boolean)[0]
   const dual = players.length===2
   const round = dual && !last ? roundResult(title,players) : null
@@ -232,6 +240,7 @@ function Story({players,reset}) {
     <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{round ? 'Round '+(index+1) : dual ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong>
       <div className="story-controls">
         {!last && paused && <span className="text-amber-300">Paused</span>}
+        <SoundButton sound={sound}/>
         <button onClick={reset}>Close ×</button>
       </div>
     </header>
@@ -268,7 +277,8 @@ function Story({players,reset}) {
 }
 
 function App(){
+  const sound = useSound()
   const [players,start] = useState()
-  return players?<Story players={players} reset={()=>start(null)}/>:<Home start={start}/>
+  return players?<Story sound={sound} players={players} reset={()=>start(null)}/>:<Home sound={sound} start={start}/>
 }
 createRoot(document.getElementById('root')).render(<App/>)

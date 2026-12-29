@@ -372,3 +372,31 @@ test('touch hold never selects or skips and a tap advances once',async({browser}
   await expect(page.locator('h2')).toHaveText('Solved')
   await page.close()
 })
+test('local sound cues play on navigation and respect mute',async({page})=>{
+  await page.addInitScript(()=>{
+    window.cues = []
+    const play = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function(...args){
+      window.cues.push([this.buffer.duration,this.playbackRate.value])
+      return play.apply(this,args)
+    }
+  })
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await mock(page)
+  await page.locator('form .primary').click()
+  await expect(page.locator('h2')).toHaveText('Submissions')
+  const count = ()=>page.evaluate(()=>window.cues.length)
+  await expect.poll(count).toBe(1)
+  await page.getByRole('button',{name:'Mute sounds'}).click()
+  await page.locator('.verdict').click()
+  await expect(page.locator('h2')).toHaveText('Solved')
+  expect(await count()).toBe(1)
+  await page.getByRole('button',{name:'Enable sounds'}).click()
+  await page.locator('.verdict').click()
+  await expect.poll(count).toBe(2)
+  for(let i=0;i<7;i++) await page.keyboard.press('ArrowRight')
+  await expect(page.locator('canvas')).toBeVisible()
+  expect(await page.evaluate(()=>window.cues.at(-1)[1])).toBe(1)
+  await page.locator('canvas').click()
+  await expect(page.getByText('Save scorecard ↓')).toBeVisible()
+})
