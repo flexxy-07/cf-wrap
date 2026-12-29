@@ -1,3 +1,5 @@
+import { FaceOffBadge, RoundVerdict, Victory } from './FaceOff'
+import { roundResult, rivalCard } from './rounds'
 import Judging from './Judging'
 import Score from './Score'
 import { flushSync } from 'react-dom'
@@ -101,11 +103,12 @@ function Headline({value}) {
   return <strong className="headline" ref={ref}>{value}</strong>
 }
 
-function Verdict({handle,sharedJoke,card:[title,value,joke,stamp,detail]}) {
-  return <section data-card={title} className={'verdict '+(stamp==='AC'?'green':stamp?'red':'')}>
-    {handle && <div className="player-name">@{handle}</div>}
-    <div className="scene">
-      {value!=='—' && <CardArt title={title} value={value}/>}
+function Verdict({handle,won,card:[title,value,joke,stamp,detail]}) {
+  return <section data-won={won || undefined} data-card={title} className={'verdict '+(stamp==='AC'?'green':stamp?'red':'')}>
+    {handle && <div className={handle.length>15?"player-name long":"player-name"}>@{handle}</div>}
+    <div className={value==='—' ? "scene missing" : "scene"}>
+      {won && <Victory/>}
+      <CardArt title={title} value={value}/>
       {stamp && <b className="stamp">{stamp}</b>}
     </div>
     <div className="numbers">
@@ -113,7 +116,7 @@ function Verdict({handle,sharedJoke,card:[title,value,joke,stamp,detail]}) {
         ? <strong>{parseInt(value,10)} <span>{value.split(' ')[1]}</span></strong>
         : <Headline value={value}/>}
       {detail && <small>{detail}</small>}
-      {joke && !sharedJoke && <p>{joke}</p>}
+      {joke && <p>{joke}</p>}
     </div>
   </section>
 }
@@ -173,7 +176,7 @@ function Story({players,reset}) {
   const last = index === deck.length
   const title = deck[index]?.find(Boolean)[0]
   const dual = players.length===2
-  const aside = dual && !last && deck[index][0]?.[2] === deck[index][1]?.[2] && deck[index][0]?.[2]
+  const round = dual && !last ? roundResult(title,players) : null
   useEffect(()=>{
     function key(e) {
       if (e.key==='ArrowRight') move(1)
@@ -186,19 +189,28 @@ function Story({players,reset}) {
   return <main className="story" data-direction={direction}>
     <div className="progress flex gap-1" aria-hidden="true">{[...deck,null].map((_,i)=>
       <i key={i} className={i<=index?'filled':''}/>)}</div>
-    <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{dual ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
-    {index===0 && players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. {p.rating != null ? 'Rank carried over from before 2026.' : 'No rating history through 2026.'}</p>)}
+    <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{round ? 'Round '+(index+1) : dual ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
+    {index===0 && !dual && players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. {p.rating != null ? 'Rank carried over from before 2026.' : 'No rating history through 2026.'}</p>)}
+    {dual && index===0 && players.some(p=>!p.contests) && <p className="text-sm text-violet-200">
+      {players.every(p=>!p.contests) ? 'Neither player had a rated contest in 2026.' :
+        '@'+players.find(p=>!p.contests).handle+' had no rated contests in 2026.'}
+    </p>}
     {!last && <div className="metric" key={title} aria-live="polite">
       <h2>{title}</h2>
-      <p>{descriptions[title]}</p>
+      <p>{round ? round.rule : descriptions[title]}</p>
     </div>}
-    <div className="stage" key={index}
+    <div className={round?'stage face-off':'stage'} key={index}
       onTouchStart={e=>{touch.current=e.touches.length===1 ? e.touches[0] : null}}
       onTouchMove={drag} onTouchCancel={release} onTouchEnd={release} aria-live="polite">
-      {last?<Score players={players}/>:deck[index].map((card,i)=><Verdict key={i} sharedJoke={aside} handle={players.length===2 && players[i].handle}
-        card={card||[title,'—',null,null,missingDetail(title,players[i])]}/>)}
+      {last?<Score players={players}/>:deck[index].map((card,i)=>{
+        const player = players[i]
+        const display = round ? rivalCard(title,card,player) : card
+        return <Verdict key={i} won={round?.winner===i} handle={dual && player.handle}
+          card={display || [title,'—',null,null,missingDetail(title,player)]}/>
+      })}
+      {round && <FaceOffBadge/>}
     </div>
-    {aside && <p className="aside">{aside}</p>}
+    {round && <RoundVerdict key={'result-'+title} round={round}/>}
     <nav className="flex items-center justify-between gap-4">
       <button disabled={!index} onClick={()=>move(-1)}>← Back</button>
       <span className="page-count" key={index}>{index+1} / {deck.length+1}</span>

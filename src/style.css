@@ -107,7 +107,6 @@ nav .primary { width:auto; height:50px; margin:8px 0 }
   .story>p { font-size:14px; line-height:1.2 }
 }
 .verdict strong span { font-size:.55em; letter-spacing:-.025em }
-.aside { text-align:center; font-size:clamp(17px,2vw,22px); font-weight:600; color:#e2d8ff }
 .stage:has(.verdict:nth-child(2)) strong:has(span) { font-size:min(10vw,84px) }
 
 /* Animate the homepage only. The same SVG is also printed on the scorecard. */

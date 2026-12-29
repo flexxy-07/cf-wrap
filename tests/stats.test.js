@@ -1,3 +1,4 @@
+import { roundResult, rivalCard } from '../src/rounds.js'
 import { cards, storyDecks } from '../src/cards.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -120,4 +121,28 @@ test('prophecy varies across recaps and players and uses real stats',()=>{
   const empty = summarize('abc',[row(2,'WRONG_ANSWER')],[])
   assert.equal(cards(empty,1).at(-1)[1],'First AC')
   assert.notEqual(cards(empty,1).at(-1)[2],cards(empty,2).at(-1)[2])
+})
+test('rival rounds compare the stated parameter, including ties and lower-is-better rounds',()=>{
+  const left = {total:30,solved:17,peak:[3,8],tag:['dp',5],hardest:{rating:1400},
+    villain:{count:6},gap:45,tle:3,contests:1,drop:{delta:-15}}
+  const right = {total:38,solved:10,peak:[22,4],tag:['math',6],hardest:{rating:1200},
+    villain:{count:2},gap:4,tle:8,contests:2,drop:{delta:-42}}
+  for(const [title,winner] of Object.entries({
+    Submissions:1,Solved:0,Villain:1,'Time limit exceeded':0,'Peak hour':0,
+    Disappearance:1,'Comfort food':1,'Biggest kill':0,Heartbreak:0
+  })){
+    assert.equal(roundResult(title,[left,right]).winner,winner,title)
+    assert.equal(roundResult(title,[right,left]).winner,1-winner,title)
+    assert.equal(roundResult(title,[left,left]).label,'Draw')
+  }
+  assert.equal(roundResult('Prophecy',[left,right]).label,'Bonus round')
+  assert.equal(compare(left,right)>0,true)
+})
+test('missing history does not win a round, and no losses means zero',()=>{
+  const rated = {contests:1,drop:{delta:-7},hardest:{rating:800},solved:1}
+  assert.equal(roundResult('Heartbreak',[rated,{contests:0}]).label,'No contest')
+  assert.equal(roundResult('Heartbreak',[rated,{contests:1}]).winner,1)
+  assert.equal(rivalCard('Heartbreak',null,{contests:1})[1],0)
+  assert.equal(roundResult('Biggest kill',[rated,{solved:2}]).label,'No contest')
+  assert.equal(roundResult('Biggest kill',[rated,{solved:0}]).winner,0)
 })

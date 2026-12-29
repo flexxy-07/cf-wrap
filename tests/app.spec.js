@@ -48,9 +48,17 @@ test('mobile versus scorecard and PNG',async({page})=>{
   await expect(page.locator('.verdict')).toHaveCount(2,{timeout:13000})
   for(let i=0;i<9;i++){
     expect(await page.evaluate(()=>document.getAnimations().length)).toBe(0)
+    await expect(page.locator('.metric')).toHaveCount(1)
     await expect(page.locator('.player-name')).toHaveText(['@mock_user','@rival'])
+    if(i===0) await expect(page.locator('.round-verdict b')).toHaveText('Draw')
+    if(i===1) {
+      await expect(page.locator('[data-won] .player-name')).toHaveText('@mock_user')
+      await expect(page.locator('.round-verdict b')).toHaveText('@mock_user wins this round')
+      await page.screenshot({path:test.info().outputPath('round.png')})
+    }
+    if(i===8) await expect(page.locator('.round-verdict b')).toHaveText('Bonus round')
     if (i===5) {
-      await expect(page.getByText('Longest stretch of full days without a submission')).toBeVisible()
+      await expect(page.getByText('Longest break without submissions · Shorter wins')).toBeVisible()
       await page.screenshot({path:test.info().outputPath('break.png')})
     }
     if (i===7) await expect(page.getByText('No problems solved',{exact:true})).toBeVisible()
@@ -267,4 +275,24 @@ test('rival intro keeps both long handles visible and allows cancel',async({page
   await page.getByText('Cancel ×').click()
   await expect(page.locator('#player')).toHaveValue(handles[0])
   await expect(page.locator('#rival')).toHaveValue(handles[1])
+})
+test('face-off crowns a round winner and keeps the overall scoring separate',async({page})=>{
+  await mock(page,true)
+  await page.getByText('+ Add a rival').click()
+  await page.locator('#rival').fill('rival')
+  await page.locator('form .primary').click()
+  await expect(page.locator('.face-off')).toBeVisible({timeout:13000})
+  await page.getByText('Next →').click()
+  await expect(page.locator('.celebrate')).toHaveCount(1)
+  await expect(page.locator('.round-verdict')).toContainText('@mock_user wins this round')
+  expect(await page.locator('.celebrate').evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.animationName==='crownDrop'))).toBe(true)
+  await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished)))
+  await expect(page.locator('.progress')).toBeInViewport({ratio:1})
+  await expect(page.getByText('Next →')).toBeInViewport({ratio:1})
+  await page.screenshot({path:test.info().outputPath('battle.png')})
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('[data-won] .player-name')).toHaveText('@mock_user')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.round-verdict b')).toHaveText('Draw')
+  await expect(page.locator('.celebrate')).toHaveCount(0)
 })

@@ -54,3 +54,9 @@ Results live in memory until restart or refresh. The app uses no storage APIs, c
 - Disappearance shows the longest run of completed local days without submissions, including days before the first submission and after the last. It stops at yesterday or December 31, 2026, whichever is earlier. The earliest equal-length run is shown. Missing cards are skipped. Zero solves and zero timeouts have their own messages.
 - Rank uses the last known rating through 2026. If there were no rated contests in 2026, the scorecard labels the previous rank as carried over. Rating change runs from the first old rating to the final new rating. With no rated contests in 2026, the recap uses zero change for comparisons. Unrated means there is no rating history through 2026.
 - Most unique solves wins, followed by hardest rated solve (zero if absent), then rating change. An exact tie is a draw. Roasts and predictions use fixed rules.
+
+## Rival rounds
+
+A crown marks each round winner. Higher counts win for submissions, solves, peak-hour activity and favorite-tag solves. Higher difficulty wins for the hardest solve. Fewer failures on the most retried problem, fewer timeouts, a shorter longest break and a smaller worst rating loss win their rounds. Ties are draws. Missing rating or tag data can leave a round unscored. Prophecy is a bonus round.
+
+Round crowns are for fun. The final scorecard still uses unique solves, hardest solve and rating change in that order.
