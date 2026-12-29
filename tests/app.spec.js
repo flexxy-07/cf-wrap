@@ -106,10 +106,11 @@ test('each metric has a distinct animated scene and visible mobile navigation',a
   await page.locator('form .primary').click()
   const sprites = new Set()
   for(let i=0;i<10;i++){
+    await expect(page.locator('.page-count')).toHaveText((i+1)+' / 11')
     const art = page.locator('.pixel-art')
     await expect(art).toBeVisible()
     sprites.add(await art.innerHTML())
-    expect(await art.evaluate(el=>el.getAnimations({subtree:true}).length)).toBeGreaterThan(1)
+    await expect.poll(()=>art.evaluate(el=>el.getAnimations({subtree:true}).length)).toBeGreaterThan(1)
     await expect(page.getByText('Next →')).toBeInViewport({ratio:1})
     await page.screenshot({path:test.info().outputPath('scene'+i+'.png'),animations:'disabled'})
     await page.keyboard.press('ArrowRight')
@@ -176,9 +177,20 @@ test('buttons, arrows and swipes animate in the direction of travel',async({page
   await page.locator('form .primary').click()
   await page.getByText('Next →').click()
   const story = page.locator('.story')
-  const card = page.locator('.verdict')
   await expect(story).toHaveAttribute('data-direction','forward')
-  expect(await card.evaluate(el=>el.getAnimations().some(a=>a.animationName==='deal'))).toBe(true)
+  await expect(page.locator('h2')).toHaveText('Solved')
+  await expect.poll(()=>page.evaluate(()=>document.getAnimations().map(a=>a.animationName))).toEqual(
+    expect.arrayContaining(['slideAway','slideOver']))
+  await page.evaluate(()=>{
+    for (const anim of document.getAnimations()) {
+      if (anim.effect.getTiming().iterations===1) {
+        anim.pause()
+        anim.currentTime = 210
+      }
+    }
+  })
+  await page.screenshot({path:test.info().outputPath('midway.png')})
+  await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='paused').forEach(a=>a.play()))
   await page.keyboard.press('ArrowLeft')
   await expect(story).toHaveAttribute('data-direction','back')
   await expect(page.locator('h2')).toHaveText('Submissions')
@@ -188,6 +200,12 @@ test('buttons, arrows and swipes animate in the direction of travel',async({page
       el.dispatchEvent(new TouchEvent(type,{bubbles:true,touches:[touch],changedTouches:[touch]}))
     }
     emit('touchstart',300)
+    emit('touchmove',270)
+    emit('touchend',270)
+    if (el.classList.contains('dragging')) throw Error('Short swipe did not release')
+    emit('touchstart',300)
+    emit('touchmove',200)
+    if (getComputedStyle(el).translate!=='-65px') throw Error('Card did not track finger')
     emit('touchend',70)
   })
   await expect(page.locator('h2')).toHaveText('Solved')
@@ -196,4 +214,7 @@ test('buttons, arrows and swipes animate in the direction of travel',async({page
   await page.getByText('← Back').click()
   await expect(story).toHaveAttribute('data-direction','back')
   await expect(page.locator('.progress .filled')).toHaveCount(1)
+  for (const key of ['ArrowRight','ArrowRight','ArrowRight','ArrowLeft']) await page.keyboard.press(key)
+  await expect(page.locator('h2')).toHaveText('Villain')
+  await expect(page.locator('.progress .filled')).toHaveCount(3)
 })

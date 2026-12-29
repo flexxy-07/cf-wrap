@@ -1,5 +1,6 @@
 import Judging from './Judging'
 import Score from './Score'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import '@fontsource-variable/bricolage-grotesque'
@@ -119,16 +120,55 @@ function Verdict({handle,sharedJoke,card:[title,value,joke,stamp,detail]}) {
 
 function Story({players,reset}) {
   const touch = useRef(null)
+  const transition = useRef(null)
+  const target = useRef(0)
   const [{index,direction},navigate] = useState({index:0,direction:'forward'})
 
   const [decks] = useState(()=>storyDecks(players,Math.floor(Math.random()*10000)))
   const deck = decks[0].map((_,i)=>decks.map(d=>d[i])).filter(pair=>pair.some(Boolean))
   function move(delta) {
-    navigate(current=>{
-      const next = current.index + delta
-      if (next<0 || next>deck.length) return current
-      return {index:next,direction:delta>0?'forward':'back'}
+    // Input can arrive while the browser is still capturing the previous frame.
+    const next = target.current + delta
+    if (next<0 || next>deck.length) return
+    target.current = next
+    const advance = () => navigate({index:next,direction:delta>0?'forward':'back'})
+    transition.current?.skipTransition()
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      advance()
+      return
+    }
+    const slide = document.startViewTransition(()=>{
+      if (transition.current===slide) flushSync(advance)
     })
+    transition.current = slide
+    slide.finished.finally(()=>{
+      if (transition.current===slide) transition.current=null
+    })
+  }
+  useEffect(()=>()=>transition.current?.skipTransition(),[])
+  function drag(e) {
+    if (!touch.current || e.touches.length!==1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const dx = e.touches[0].clientX-touch.current.clientX
+    const dy = e.touches[0].clientY-touch.current.clientY
+    if (Math.abs(dx)<=Math.abs(dy) || Math.abs(dx)<6) return
+    const edge = (dx>0 && !index) || (dx<0 && last)
+    const offset = Math.max(-120,Math.min(120,dx*(edge ? .14 : .65)))
+    e.currentTarget.style.setProperty('--drag',offset+'px')
+    e.currentTarget.classList.add('dragging')
+  }
+  function release(e) {
+    const start = touch.current
+    touch.current=null
+    const end = e.changedTouches[0]
+    if (start && end && e.type==='touchend') {
+      const dx = end.clientX-start.clientX
+      if (Math.abs(dx)>Math.abs(end.clientY-start.clientY) && Math.abs(dx)>55) {
+        if (dx<0 && !last) return move(1)
+        if (dx>0 && index) return move(-1)
+      }
+    }
+    e.currentTarget.classList.remove('dragging')
+    e.currentTarget.style.removeProperty('--drag')
   }
   const last = index === deck.length
   const title = deck[index]?.find(Boolean)[0]
@@ -136,8 +176,8 @@ function Story({players,reset}) {
   const aside = dual && !last && deck[index][0]?.[2] === deck[index][1]?.[2] && deck[index][0]?.[2]
   useEffect(()=>{
     function key(e) {
-      if (e.key==='ArrowRight' && !last) move(1)
-      if (e.key==='ArrowLeft' && index) move(-1)
+      if (e.key==='ArrowRight') move(1)
+      if (e.key==='ArrowLeft') move(-1)
       if (e.key==='Escape') reset()
     }
     window.addEventListener('keydown',key)
@@ -153,15 +193,8 @@ function Story({players,reset}) {
       <p>{descriptions[title]}</p>
     </div>}
     <div className="stage" key={index}
-      onTouchStart={e=>{touch.current=e.touches[0]}}
-      onTouchEnd={e=>{
-        const end = e.changedTouches[0]
-        if (!touch.current) return
-        const delta=end.clientX-touch.current.clientX
-        if (Math.abs(end.clientY-touch.current.clientY)>Math.abs(delta)) return
-        if(delta < -60 && !last) move(1)
-        if(delta > 60 && index) move(-1)
-      }} aria-live="polite">
+      onTouchStart={e=>{touch.current=e.touches.length===1 ? e.touches[0] : null}}
+      onTouchMove={drag} onTouchCancel={release} onTouchEnd={release} aria-live="polite">
       {last?<Score players={players}/>:deck[index].map((card,i)=><Verdict key={i} sharedJoke={aside} handle={players.length===2 && players[i].handle}
         card={card||[title,'—',null,null,missingDetail(title,players[i])]}/>)}
     </div>
