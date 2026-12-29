@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import '@fontsource-variable/bricolage-grotesque'
 import './style.css'
+import './motion.css'
 import Art from './Art'
 import CardArt from './CardArt'
 import { load } from './api'
@@ -118,46 +119,57 @@ function Verdict({handle,sharedJoke,card:[title,value,joke,stamp,detail]}) {
 
 function Story({players,reset}) {
   const touch = useRef(null)
-  const [index,set] = useState(0)
+  const [{index,direction},navigate] = useState({index:0,direction:'forward'})
 
   const [decks] = useState(()=>storyDecks(players,Math.floor(Math.random()*10000)))
   const deck = decks[0].map((_,i)=>decks.map(d=>d[i])).filter(pair=>pair.some(Boolean))
+  function move(delta) {
+    navigate(current=>{
+      const next = current.index + delta
+      if (next<0 || next>deck.length) return current
+      return {index:next,direction:delta>0?'forward':'back'}
+    })
+  }
   const last = index === deck.length
   const title = deck[index]?.find(Boolean)[0]
   const dual = players.length===2
   const aside = dual && !last && deck[index][0]?.[2] === deck[index][1]?.[2] && deck[index][0]?.[2]
   useEffect(()=>{
     function key(e) {
-      if (e.key==='ArrowRight' && !last) set(index+1)
-      if (e.key==='ArrowLeft' && index) set(index-1)
+      if (e.key==='ArrowRight' && !last) move(1)
+      if (e.key==='ArrowLeft' && index) move(-1)
       if (e.key==='Escape') reset()
     }
     window.addEventListener('keydown',key)
     return ()=>window.removeEventListener('keydown',key)
   },[index,last,reset])
-  return <main className="story">
-    <div className="flex gap-1">{[...deck,null].map((_,i)=><i key={i} className={'h-1 rounded grow '+(i<=index?'bg-amber-400':'bg-white/25')}/>)}</div>
+  return <main className="story" data-direction={direction}>
+    <div className="progress flex gap-1" aria-hidden="true">{[...deck,null].map((_,i)=>
+      <i key={i} className={i<=index?'filled':''}/>)}</div>
     <header><strong><span className="block text-sm tracking-normal text-amber-400">2026 · Calendar year</span>{dual ? 'Head to head' : players.map(p=>'@'+p.handle).join(' vs ')}</strong><button onClick={reset}>Close ×</button></header>
     {index===0 && players.filter(p=>!p.contests).map(p=><p key={p.handle}>No rated contests in 2026 for @{p.handle}. {p.rating != null ? 'Rank carried over from before 2026.' : 'No rating history through 2026.'}</p>)}
-    {!last && <div className="metric" aria-live="polite">
+    {!last && <div className="metric" key={title} aria-live="polite">
       <h2>{title}</h2>
       <p>{descriptions[title]}</p>
     </div>}
     <div className="stage" key={index}
-      onTouchStart={e=>{touch.current=e.touches[0].clientX}}
+      onTouchStart={e=>{touch.current=e.touches[0]}}
       onTouchEnd={e=>{
-        const delta=e.changedTouches[0].clientX-touch.current
-        if(delta < -60 && !last) set(index+1)
-        if(delta > 60 && index) set(index-1)
+        const end = e.changedTouches[0]
+        if (!touch.current) return
+        const delta=end.clientX-touch.current.clientX
+        if (Math.abs(end.clientY-touch.current.clientY)>Math.abs(delta)) return
+        if(delta < -60 && !last) move(1)
+        if(delta > 60 && index) move(-1)
       }} aria-live="polite">
       {last?<Score players={players}/>:deck[index].map((card,i)=><Verdict key={i} sharedJoke={aside} handle={players.length===2 && players[i].handle}
         card={card||[title,'—',null,null,missingDetail(title,players[i])]}/>)}
     </div>
     {aside && <p className="aside">{aside}</p>}
     <nav className="flex items-center justify-between gap-4">
-      <button disabled={!index} onClick={()=>set(index-1)}>← Back</button>
-      <span>{index+1} / {deck.length+1}</span>
-      <button className="primary" onClick={()=>last?reset():set(index+1)}>{last?'Restart':'Next →'}</button>
+      <button disabled={!index} onClick={()=>move(-1)}>← Back</button>
+      <span className="page-count" key={index}>{index+1} / {deck.length+1}</span>
+      <button className="primary" onClick={()=>last?reset():move(1)}>{last?'Restart':'Next →'}</button>
     </nav>
   </main>
 }

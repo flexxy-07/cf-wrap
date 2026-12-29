@@ -1,0 +1,46 @@
+.story { --dir:1 }
+.story[data-direction="back"] { --dir:-1 }
+.progress i {
+  height:5px; flex:1; background:#ffffff36; border-radius:2px; overflow:hidden;
+}
+.progress i::before {
+  content:""; display:block; height:100%; background:var(--gold);
+  transform:scaleX(0); transform-origin:left;
+}
+.progress .filled::before { transform:scaleX(1) }
+@keyframes deal {
+  0% { opacity:.05; transform:perspective(1200px) translateX(calc(var(--dir)*12%)) rotateY(calc(var(--dir)*-9deg)) scale(.94) }
+  72% { opacity:1; transform:perspective(1200px) translateX(calc(var(--dir)*-.6%)) rotateY(0) scale(1) }
+  100% { opacity:1; transform:none }
+}
+@keyframes glide {
+  from { opacity:0; transform:translateX(calc(var(--dir)*28px)) }
+}
+@keyframes spawn {
+  from { opacity:0; transform:translateX(calc(var(--dir)*30px)) scale(.73) rotate(calc(var(--dir)*7deg)) }
+  70% { opacity:1; transform:scale(1.05) }
+}
+@keyframes flick {
+  from { opacity:0; transform:translateY(calc(var(--dir)*10px)) }
+}
+@keyframes glint {
+  from { opacity:.75; background-position:110% 0 }
+  to { opacity:0; background-position:-10% 0 }
+}
+@media(prefers-reduced-motion:no-preference) {
+  body:has(.story) { overflow-x:clip }
+  .progress i::before { transition:transform .36s cubic-bezier(.2,.8,.2,1) }
+  .metric { animation:glide .26s ease-out both }
+  .verdict { animation:deal .38s cubic-bezier(.16,.72,.25,1) backwards }
+  .verdict::after {
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:linear-gradient(110deg,transparent 43%,#ffffff2e 44% 46%,transparent 46% 48%,#ffffff29 48% 54%,transparent 55%) 0 0/260% 100%;
+    animation:glint .52s ease-out both;
+  }
+  .story[data-direction="back"] .verdict::after { scale:-1 1 }
+  .numbers { animation:glide .28s .045s ease-out backwards }
+  .numbers p { animation:flick .26s .14s backwards }
+  .scene .pixel-art { animation:spawn .4s .045s ease-out backwards }
+  .page-count,.aside,.finish { animation:flick .26s ease-out backwards }
+  .hero,.judging main,.story header { animation:flick .27s ease-out backwards; --dir:1 }
+}
