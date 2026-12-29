@@ -1,4 +1,4 @@
-import { SoundButton, useSound } from './Sound'
+import { SoundButton, useSound, useStoryMusic } from './Sound'
 import { Progress } from './Playback'
 import { FaceOffBadge, RoundVerdict, Victory } from './FaceOff'
 import { roundResult, rivalCard } from './rounds'
@@ -215,6 +215,7 @@ function Story({players,reset,sound}) {
     e.currentTarget.style.removeProperty('--drag')
   }
   const last = index === deck.length
+  useStoryMusic(sound.track,last,paused,holding)
   useEffect(()=>{
     sound.cue(last ? 'finish' : index===0 && direction==='forward' ? 'start' : direction)
   },[index])

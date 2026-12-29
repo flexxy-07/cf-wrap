@@ -372,30 +372,70 @@ test('touch hold never selects or skips and a tap advances once',async({browser}
   await expect(page.locator('h2')).toHaveText('Solved')
   await page.close()
 })
-test('local sound cues play on navigation and respect mute',async({page})=>{
+async function monitorAudio(page){
   await page.addInitScript(()=>{
     window.cues = []
+    window.tracks = []
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function(node,...args){
+      this.nextNode = node
+      return connect.call(this,node,...args)
+    }
     const play = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function(...args){
-      window.cues.push([this.buffer.duration,this.playbackRate.value])
+      if(this.loop){
+        window.tracks.push(this)
+        this.addEventListener('ended',()=>this.ended=true)
+      } else window.cues.push([this.buffer.duration,this.playbackRate.value])
       return play.apply(this,args)
     }
   })
+  return ()=>page.evaluate(()=>{
+    const track=window.tracks.at(-1)
+    if(!track || track.ended) return 0
+    return track.nextNode.gain.value * track.nextNode.nextNode.gain.value
+  })
+}
+test('rival music can start after a muted launch and stops on exit',async({page})=>{
+  const level=await monitorAudio(page)
+  await mock(page)
+  await page.getByRole('button',{name:'Mute sounds'}).click()
+  await page.getByText('+ Add a rival').click()
+  await page.locator('#rival').fill('rival')
+  await page.locator('form .primary').click()
+  await expect(page.locator('.verdict')).toHaveCount(2,{timeout:13000})
+  expect(await level()).toBe(0)
+  await page.getByRole('button',{name:'Enable sounds'}).click()
+  await expect.poll(level).toBeGreaterThan(.1)
+  await page.keyboard.press('Escape')
+  await expect.poll(()=>page.evaluate(()=>window.tracks[0].ended)).toBe(true)
+})
+test('music loops across cards, respects pause and mute, and ends at the scorecard',async({page})=>{
+  const level=await monitorAudio(page)
   await page.emulateMedia({reducedMotion:'reduce'})
   await mock(page)
   await page.locator('form .primary').click()
   await expect(page.locator('h2')).toHaveText('Submissions')
   const count = ()=>page.evaluate(()=>window.cues.length)
   await expect.poll(count).toBe(1)
+  await expect.poll(level).toBeGreaterThan(.1)
+  await page.keyboard.press('Space')
+  await expect.poll(level).toBeLessThan(.001)
+  await page.keyboard.press('Space')
+  await expect.poll(level).toBeGreaterThan(.1)
   await page.getByRole('button',{name:'Mute sounds'}).click()
   await page.locator('.verdict').click()
   await expect(page.locator('h2')).toHaveText('Solved')
   expect(await count()).toBe(1)
+  await expect.poll(level).toBeLessThan(.001)
   await page.getByRole('button',{name:'Enable sounds'}).click()
   await page.locator('.verdict').click()
   await expect.poll(count).toBe(2)
+  await expect.poll(level).toBeGreaterThan(.1)
+  expect(await page.evaluate(()=>window.tracks.length)).toBe(1)
   for(let i=0;i<7;i++) await page.keyboard.press('ArrowRight')
   await expect(page.locator('canvas')).toBeVisible()
+  await expect.poll(()=>page.evaluate(()=>window.tracks[0].ended)).toBe(true)
   expect(await page.evaluate(()=>window.cues.at(-1)[1])).toBe(1)
   await page.locator('canvas').click()
   await expect(page.getByText('Save scorecard ↓')).toBeVisible()

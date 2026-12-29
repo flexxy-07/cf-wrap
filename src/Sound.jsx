@@ -1,7 +1,46 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import chime from './achievement.wav'
+import party from './party.mp3'
+
+// Keep the same beat across card changes and mute toggles.
+export function useStoryMusic(track, last, paused, holding) {
+  const volume = useRef(null)
+  useEffect(()=>{
+    if (!track || last) return
+    const {context,output,buffer} = track
+    const source = context.createBufferSource()
+    const gain = context.createGain()
+    volume.current = gain.gain
+    gain.gain.value = 0
+    source.buffer = buffer
+    source.loop = true
+    source.connect(gain).connect(output)
+    source.start()
+    return ()=>{
+      volume.current = null
+      gain.gain.setTargetAtTime(0,context.currentTime,.025)
+      source.stop(context.currentTime+.15)
+    }
+  },[track,last])
+
+  useEffect(()=>{
+    const gain = volume.current
+    if (!gain) return
+    const update = ()=>gain.setTargetAtTime(
+      paused || holding || document.hidden ? 0 : .21,track.context.currentTime,.055)
+    // A quick tap advances the card without interrupting the beat.
+    const timer = holding ? setTimeout(update,200) : null
+    if (!holding) update()
+    document.addEventListener('visibilitychange',update)
+    return ()=>{
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange',update)
+    }
+  },[track,last,paused,holding])
+}
 
 export function useSound() {
+  const [track,setTrack] = useState(null)
   const engine = useRef(null)
   const [enabled,setEnabled] = useState(true)
 
@@ -14,11 +53,11 @@ export function useSound() {
         output.connect(context.destination)
         const audio = {context,output,buffer:null}
         engine.current = audio
-        fetch(chime,{credentials:'omit'})
+        const load = url=>fetch(url,{credentials:'omit'})
           .then(response=>response.arrayBuffer())
           .then(bytes=>context.decodeAudioData(bytes))
-          .then(buffer=>{audio.buffer=buffer})
-          .catch(()=>{})
+        load(chime).then(buffer=>{audio.buffer=buffer}).catch(()=>{})
+        load(party).then(buffer=>setTrack({context,output,buffer})).catch(()=>{})
       }
       engine.current.context.resume().catch(()=>{})
     } catch {
@@ -32,6 +71,7 @@ export function useSound() {
     const {context,output,buffer} = audio
     const time = context.currentTime
     if (audio.active) {
+      audio.active.gain.gain.cancelScheduledValues(time)
       audio.active.gain.gain.setTargetAtTime(0,time,.006)
       audio.active.source.stop(time+.03)
     }
@@ -40,12 +80,14 @@ export function useSound() {
     const gain = context.createGain()
     source.connect(gain).connect(output)
     const finale = kind==='finish'
-    const duration = finale ? buffer.duration : kind==='start' ? .31 : .14
+    // Let the first note sound before fading. The full fanfare needs less gain.
+    const [level,sustain,duration] = finale ? [.20,.7,buffer.duration]
+      : kind==='start' ? [.27,.15,.31] : [.36,.10,.18]
     source.playbackRate.value = finale ? 1 : kind==='back' ? .58 : kind==='start' ? .95 : .8
     gain.gain.setValueAtTime(0,time)
-    gain.gain.linearRampToValueAtTime(finale ? .52 : .23,time+.008)
-    if (finale) gain.gain.setValueAtTime(.52,time+.7)
-    gain.gain.exponentialRampToValueAtTime(.0001,time+duration)
+    gain.gain.linearRampToValueAtTime(level,time+.008)
+    gain.gain.setValueAtTime(level,time+sustain)
+    gain.gain.linearRampToValueAtTime(0,time+duration)
     source.start(time)
     source.stop(time+duration)
     audio.active = {source,gain}
@@ -60,7 +102,7 @@ export function useSound() {
     }
     setEnabled(!enabled)
   }
-  return {enabled,toggle,cue,unlock:()=>{if(enabled) unlock()}}
+  return {track,enabled,toggle,cue,unlock:()=>{if(enabled) unlock()}}
 }
 
 export function SoundButton({sound}) {

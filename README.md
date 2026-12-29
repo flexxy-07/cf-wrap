@@ -4,7 +4,7 @@
 
 **Your year in wrong answers.** Enter a Codeforces handle for a 2026 recap. Add a rival to compare stats side by side. Solo cards advance every 6 seconds and rival rounds every 8 seconds. Tap or click a card to advance. Hold to pause and release to resume. Space toggles autoplay. Switching tabs pauses the timer. Swipe, tap Next or Back, or use the arrow keys to skip. Playback stops on the scorecard. Save the final scorecard as a 1080 × 1920 PNG.
 
-The speaker icon toggles the bundled arcade sounds. The preference lasts until refresh. There is no microphone access or external audio service.
+The speaker icon mutes both the arcade cues and the original retro instrumental. The music loops during solo and rival stories, fades during pauses and long presses, and stops at the scorecard or on exit. The preference lasts until refresh. There is no microphone access or external audio service.
 
 ## Run locally
 
