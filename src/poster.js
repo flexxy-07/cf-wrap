@@ -64,7 +64,7 @@ export function draw(canvas,players,art,match) {
     box(12,y,10,10,'#8467c9')
     box(1058,y,10,10,'#8467c9')
   }
-  text('CF Wrapped',56,204,114,paper,656)
+  text('CF Recap',56,204,114,paper,656)
   text('2026',52,383,220,'#954019',640)
   text('2026',52,370,220,gold,640)
   icon(0,701,60,370)
@@ -113,5 +113,6 @@ export function draw(canvas,players,art,match) {
       players.forEach((p,index)=>text(get(p),index?875:205,y+67,56,paper,230,'center'))
     })
   }
-  text(match?.reason ?? 'Your year in wrong answers.',540,1818,59,gold,964,'center')
+  text(match?.reason ?? 'Your year in wrong answers.',540,1787,55,gold,964,'center')
+  text('cf-recap.vercel.app',540,1841,37,lavender,930,'center')
 }

@@ -48,12 +48,12 @@ function Home({start}) {
   }
   if (loadingHandles) return <Judging handles={loadingHandles} cancel={cancel}/>
   return <div className="shell">
-    <header><strong className="flex items-center gap-3"><i className="logo"/>CF Wrapped</strong>
+    <header><strong className="flex items-center gap-3"><i className="logo"/>CF Recap</strong>
       <button onClick={()=>dialog.current.showModal()}>How it works <span>?</span></button>
     </header>
     <main className="hero">
       <section>
-        <h1>CF Wrapped<br/><em>2026</em></h1>
+        <h1>CF Recap<br/><em>2026</em></h1>
         <p>Your year in wrong answers.</p>
         <form onSubmit={submit} autoComplete="off">
           <label htmlFor="player">Codeforces handle</label>
@@ -61,7 +61,7 @@ function Home({start}) {
           <button type="button" aria-expanded={dual} className="rival" onClick={()=>toggle(!dual)}>{dual?'− Remove rival':'+ Add a rival'}</button>
           {dual && <div className="input"><span>@</span><input id="rival" defaultValue={fields.current.rival} aria-label="Rival handle" required placeholder="Rival handle" spellCheck="false" autoCapitalize="none"/></div>}
           {error && <p role="alert">{error}</p>}
-          <button className="primary">{dual?'Compare us':'Get my Wrapped'} <span>→</span></button>
+          <button className="primary">{dual?'Compare us':'Get my Recap'} <span>→</span></button>
         </form>
       </section>
       <Art/>

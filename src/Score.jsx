@@ -38,7 +38,7 @@ export default function Score({players}) {
   },[players,match])
   function download() {
     const link = document.createElement('a')
-    link.download=match?'cf-wrapped-2026-versus.png':'cf-wrapped-2026.png'
+    link.download=match?'cf-recap-2026-versus.png':'cf-recap-2026.png'
     link.href=canvas.current.toDataURL('image/png')
     link.click()
   }

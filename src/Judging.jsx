@@ -107,7 +107,7 @@ export default function Judging({handles,cancel}) {
   const slow = beat >= (dual ? 6 : 4)
   return <div className="shell judging">
     <header>
-      <strong className="flex items-center gap-3"><i className="logo"/>CF Wrapped</strong>
+      <strong className="flex items-center gap-3"><i className="logo"/>CF Recap</strong>
       <button onClick={cancel} autoFocus>Cancel ×</button>
     </header>
     <main className={dual?'duel':''}>

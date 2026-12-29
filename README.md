@@ -1,4 +1,6 @@
-# CF Wrapped 2026
+# CF Recap 2026
+
+[Open CF Recap](https://cf-recap.vercel.app)
 
 **Your year in wrong answers.** Enter a Codeforces handle for a 2026 recap. Add a rival to compare stats side by side. Swipe, tap Next or Back, or use the arrow keys. Save the final scorecard as a 1080 × 1920 PNG.
 

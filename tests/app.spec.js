@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test'
 
 test('loads the recap', async ({ page }) => {
   await page.goto('/')
+  await expect(page).toHaveTitle('CF Recap 2026')
+  await expect(page.locator('h1')).toContainText('CF Recap')
   await expect(page.locator('footer')).toHaveCount(0)
   await page.evaluate(()=>document.fonts.ready)
   await page.screenshot({path:test.info().outputPath('home.png')})
@@ -20,7 +22,7 @@ async function mock(page, rated=false) {
 }
 test('solo cards and refresh',async({page})=>{
   await mock(page)
-  await page.getByText('Get my Wrapped',{exact:false}).click()
+  await page.getByText('Get my Recap',{exact:false}).click()
   await expect(page.getByText(/No rated contests/)).toBeVisible()
   for(const title of ['Submissions','Solved','Villain','Time limit exceeded','Peak hour','Disappearance','Comfort food','Biggest kill','Prophecy']){
     await expect(page.locator('h2')).toHaveText(title)
@@ -74,6 +76,7 @@ test('mobile versus scorecard and PNG',async({page})=>{
   const pending = page.waitForEvent('download')
   await page.getByText('Save scorecard ↓').click()
   const download = await pending
+  expect(download.suggestedFilename()).toBe('cf-recap-2026-versus.png')
   const bytes = await (await import('node:fs/promises')).readFile(await download.path())
   await download.saveAs(test.info().outputPath('versus.png'))
   expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1920])
@@ -164,6 +167,7 @@ test('solo poster and tied rivals with long handles',async({page})=>{
   const pending = page.waitForEvent('download')
   await page.getByText('Save scorecard ↓').click()
   const png = await pending
+  expect(png.suggestedFilename()).toBe('cf-recap-2026.png')
   await png.saveAs(test.info().outputPath('solo.png'))
   const bytes = await (await import('node:fs/promises')).readFile(await png.path())
   expect([bytes.readUInt32BE(16),bytes.readUInt32BE(20)]).toEqual([1080,1920])
