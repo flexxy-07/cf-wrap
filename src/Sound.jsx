@@ -8,32 +8,50 @@ import victory from './victory.wav'
 
 const rivalCues = {win,tie,victory}
 
-// Keep the same beat across card changes and mute toggles.
-export function useStoryMusic(track, last, paused, holding, level=.21) {
-  const volume = useRef(null)
+function useTrack(engine,url,enabled) {
+  const [track,setTrack] = useState(null)
   useEffect(()=>{
-    if (!track || last) return
-    const {context,output,buffer} = track
-    const source = context.createBufferSource()
-    const gain = context.createGain()
-    volume.current = gain.gain
-    gain.gain.value = 0
-    source.buffer = buffer
-    source.loop = true
-    source.connect(gain).connect(output)
-    source.start()
-    return ()=>{
-      volume.current = null
-      gain.gain.setTargetAtTime(0,context.currentTime,.025)
-      source.stop(context.currentTime+.15)
-    }
-  },[track,last])
+    if (!enabled || track || !engine.current) return
+    const {context,output,load} = engine.current
+    load(url).then(buffer=>setTrack({context,output,buffer})).catch(()=>{})
+  },[engine,url,enabled,track])
+  return track
+}
 
+function fadeOut({source,gain},timeConstant) {
+  const now = source.context.currentTime
+  gain.setTargetAtTime(0,now,timeConstant)
+  source.stop(now+6*timeConstant)
+}
+
+// One player survives the form, loading screen and story. Switch sources only
+// when a different loop is ready, so a slow battle download never creates a gap.
+function useMusic(track,story,level) {
+  const playing = useRef(null)
+  const {last,paused,holding} = story ?? {}
   useEffect(()=>{
-    const gain = volume.current
-    if (!gain) return
-    const update = ()=>gain.setTargetAtTime(
-      paused || holding || document.hidden ? 0 : level,track.context.currentTime,.055)
+    if (last || !track) {
+      if (playing.current) fadeOut(playing.current,.025)
+      playing.current = null
+      return
+    }
+    const {context,output,buffer} = track
+    if (playing.current?.source.buffer !== buffer) {
+      if (playing.current) fadeOut(playing.current,.16)
+      const source = context.createBufferSource()
+      const node = context.createGain()
+      node.gain.value = 0
+      source.buffer = buffer
+      source.loop = true
+      source.connect(node).connect(output)
+      source.start()
+      playing.current = {source,gain:node.gain}
+    }
+    const {gain} = playing.current
+    const update = ()=>{
+      const quiet = paused || holding || document.hidden
+      gain.setTargetAtTime(quiet ? 0 : level,context.currentTime,quiet ? .055 : .16)
+    }
     // A quick tap advances the card without interrupting the beat.
     const timer = holding ? setTimeout(update,200) : null
     if (!holding) update()
@@ -43,11 +61,12 @@ export function useStoryMusic(track, last, paused, holding, level=.21) {
       document.removeEventListener('visibilitychange',update)
     }
   },[track,last,paused,holding,level])
+  useEffect(()=>()=>playing.current?.source.stop(),[])
 }
 
 export function useSound() {
   const [music,setMusic] = useState(party)
-  const [tracks,setTracks] = useState({})
+  const [story,setStory] = useState(null)
   const engine = useRef(null)
   const [enabled,setEnabled] = useState(true)
 
@@ -96,15 +115,11 @@ export function useSound() {
     }
   },[enabled,music])
 
-  const track = tracks[music]
-  // Decode only the selected soundtrack. A late download stays keyed to its mode.
-  useEffect(()=>{
-    if (!enabled || !music || track || !engine.current) return
-    const {context,output,load} = engine.current
-    load(music).then(buffer=>{
-      setTracks(previous=>({...previous,[music]:{context,output,buffer}}))
-    }).catch(()=>{})
-  },[enabled,music,track])
+  const home = useTrack(engine,party,enabled)
+  const rival = useTrack(engine,battle,enabled && music===battle)
+  const inBattle = story && music===battle
+  const ready = story && (!inBattle || rival)
+  useMusic(inBattle && rival ? rival : home,story,ready ? .21 : .09)
 
   function cue(kind) {
     const audio = engine.current
@@ -148,7 +163,7 @@ export function useSound() {
     }
     setEnabled(!enabled)
   }
-  return {track,home:tracks[party],enabled,toggle,cue,prepare}
+  return {setStory,enabled,toggle,cue,prepare}
 }
 
 export function SoundButton({sound}) {

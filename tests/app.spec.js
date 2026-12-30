@@ -83,6 +83,7 @@ test('mobile versus scorecard and PNG',async({page})=>{
 })
 test('judging shows the wait, cancels and preserves input for retry', async({page})=>{
   await page.setViewportSize({width:375,height:700})
+  const level=await monitorAudio(page)
   await mock(page)
   const calls = []
   page.on('request',req=>{if(req.url().startsWith('https://codeforces.com/')) calls.push(Date.now())})
@@ -90,12 +91,15 @@ test('judging shows the wait, cancels and preserves input for retry', async({pag
   await expect.poll(()=>calls.length).toBe(1)
   await expect(page.locator('.judging')).not.toContainText(/request|retry|Step|Codeforces|rating history/i)
   await expect(page.locator('.quip')).toBeInViewport({ratio:1})
+  await expect.poll(level).toBeGreaterThan(.05)
   await page.screenshot({path:test.info().outputPath('judging.png')})
   await page.keyboard.press('Escape')
   await expect(page.locator('#player')).toHaveValue('mock_user')
   await page.locator('form .primary').click()
   await expect(page.getByText('@mock_user')).toBeVisible()
   await expect(page.locator('.verdict')).toBeVisible({timeout:9000})
+  await expect.poll(level).toBeGreaterThan(.18)
+  expect(await page.evaluate(()=>window.tracks.length)).toBe(1)
   expect(calls.length).toBe(3)
   expect(calls[1]-calls[0]).toBeGreaterThanOrEqual(2000)
 })
@@ -404,6 +408,33 @@ async function monitorAudio(page){
     return track.nextNode.gain.value * track.nextNode.nextNode.gain.value
   })
 }
+test('loading stays audible and crossfades only once the battle track is ready',async({page})=>{
+  const level=await monitorAudio(page)
+  await mock(page)
+  let release
+  const ready=new Promise(resolve=>{release=resolve})
+  await page.route(/battle.*\.mp3/,async route=>{
+    await ready
+    await route.continue()
+  })
+  await page.getByText('+ Add a rival').click()
+  await page.locator('#rival').fill('rival')
+  await page.locator('form .primary').click()
+  await expect(page.locator('.judging')).toBeVisible()
+  await expect.poll(level).toBeGreaterThan(.05)
+  await page.getByRole('button',{name:'Mute sounds'}).click()
+  await expect.poll(level).toBeLessThan(.001)
+  await page.getByRole('button',{name:'Enable sounds'}).click()
+  await expect.poll(level).toBeGreaterThan(.05)
+  await expect(page.locator('.verdict')).toHaveCount(2,{timeout:13000})
+  expect(await page.evaluate(()=>window.tracks.length)).toBe(1)
+  expect(await level()).toBeGreaterThan(.05)
+  expect(await level()).toBeLessThan(.1)
+  release()
+  await page.waitForFunction(()=>window.tracks.length===2 && window.tracks.every(t=>!t.ended && t.nextNode.gain.value>.01))
+  await expect.poll(()=>page.evaluate(()=>window.tracks[0].ended)).toBe(true)
+  await expect.poll(level).toBeGreaterThan(.18)
+})
 test('a muted rival launch plays battle music on enable and switches back to solo on replay',async({page})=>{
   const level=await monitorAudio(page)
   await mock(page)
@@ -414,6 +445,7 @@ test('a muted rival launch plays battle music on enable and switches back to sol
   await expect(page.locator('.verdict')).toHaveCount(2,{timeout:13000})
   expect(await level()).toBe(0)
   await page.getByRole('button',{name:'Enable sounds'}).click()
+  await expect.poll(()=>page.evaluate(()=>Math.round(window.tracks.at(-1).buffer.duration))).toBe(16)
   await expect.poll(level).toBeGreaterThan(.1)
   await page.keyboard.press('Escape')
   await expect.poll(()=>page.evaluate(()=>window.tracks.find(t=>Math.round(t.buffer.duration)===16)?.ended)).toBe(true)
@@ -423,7 +455,7 @@ test('a muted rival launch plays battle music on enable and switches back to sol
   await page.locator('form .primary').click()
   await expect(page.locator('h2')).toHaveText('Submissions')
   await expect.poll(level).toBeGreaterThan(.1)
-  expect(await page.evaluate(()=>window.tracks.slice(-3).map(t=>Math.round(t.buffer.duration)))).toEqual([16,20,20])
+  expect(await page.evaluate(()=>window.tracks.slice(-2).map(t=>Math.round(t.buffer.duration)))).toEqual([16,20])
 })
 test('music loops across cards, respects pause and mute, and ends at the scorecard',async({page})=>{
   const level=await monitorAudio(page)

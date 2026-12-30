@@ -1,4 +1,4 @@
-import { SoundButton, useSound, useStoryMusic } from './Sound'
+import { SoundButton, useSound } from './Sound'
 import { Progress } from './Playback'
 import { FaceOffBadge, RoundVerdict, Victory } from './FaceOff'
 import { roundResult, rivalCard } from './rounds'
@@ -21,7 +21,6 @@ function Home({ start, sound }) {
   const dialog = useRef()
   const [error, setError] = useState('')
   const [loadingHandles, setLoadingHandles] = useState(null)
-  useStoryMusic(sound.home, Boolean(loadingHandles), false, false, .09)
   const active = useRef()
   const fields = useRef({})
   function cancel() {
@@ -51,7 +50,7 @@ function Home({ start, sound }) {
       }
     }
   }
-  if (loadingHandles) return <Judging handles={loadingHandles} cancel={cancel} />
+  if (loadingHandles) return <Judging sound={sound} handles={loadingHandles} cancel={cancel} />
   return <div className="shell">
     <header><strong className="flex items-center gap-3"><i className="logo" />CF Recap</strong>
       <div className="flex items-center gap-1 sm:gap-4">
@@ -217,7 +216,11 @@ function Story({ players, reset, sound }) {
     e.currentTarget.style.removeProperty('--drag')
   }
   const last = index === deck.length
-  useStoryMusic(sound.track, last, paused, holding)
+  const { setStory } = sound
+  useEffect(() => {
+    setStory({ last, paused, holding })
+  }, [setStory, last, paused, holding])
+  useEffect(() => () => setStory(null), [setStory])
   const title = deck[index]?.find(Boolean)[0]
   const dual = players.length === 2
   const round = dual && !last ? roundResult(title, players) : null

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SoundButton } from './Sound'
 import './judging.css'
 
 function Judge() {
@@ -91,7 +92,7 @@ function Challenger({ handle, rival }) {
 const soloLines = ['Wrapping up your year.', 'Picking out your greatest hits.', 'Saving room for the roast.']
 const duelLines = ['Two handles. One scoreboard.', 'May the best debugger win.', 'Getting the verdict stamps ready.', 'Both keyboards plead innocent.']
 
-export default function Judging({ handles, cancel }) {
+export default function Judging({ handles, cancel, sound }) {
   const dual = handles.length === 2
   const lines = dual ? duelLines : soloLines
   const [beat, setBeat] = useState(0)
@@ -108,7 +109,10 @@ export default function Judging({ handles, cancel }) {
   return <div className="shell judging">
     <header>
       <strong className="flex items-center gap-3"><i className="logo" />CF Recap</strong>
-      <button onClick={cancel} autoFocus>Cancel ×</button>
+      <div className="flex items-center gap-2">
+        <SoundButton sound={sound} />
+        <button onClick={cancel} autoFocus>Cancel ×</button>
+      </div>
     </header>
     <main className={dual ? 'duel' : ''}>
       {dual ? <>
