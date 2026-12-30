@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import chime from './achievement.wav'
 import party from './party.mp3'
 import battle from './battle.mp3'
+import celebration from './celebration.mp3'
 import win from './win.wav'
 import tie from './tie.wav'
 import victory from './victory.wav'
@@ -30,7 +31,7 @@ function useMusic(track,story,level) {
   const playing = useRef(null)
   const {last,paused,holding} = story ?? {}
   useEffect(()=>{
-    if (last || !track) {
+    if (!track) {
       if (playing.current) fadeOut(playing.current,.025)
       playing.current = null
       return
@@ -49,8 +50,10 @@ function useMusic(track,story,level) {
     }
     const {gain} = playing.current
     const update = ()=>{
-      const quiet = paused || holding || document.hidden
-      gain.setTargetAtTime(quiet ? 0 : level,context.currentTime,quiet ? .055 : .16)
+      const quiet = document.hidden || (!last && (paused || holding))
+      // Leave space for the first second of the scorecard chime or fanfare.
+      const fade = last ? .68 : .16
+      gain.setTargetAtTime(quiet ? 0 : level,context.currentTime,quiet ? .055 : fade)
     }
     // A quick tap advances the card without interrupting the beat.
     const timer = holding ? setTimeout(update,200) : null
@@ -117,9 +120,12 @@ export function useSound() {
 
   const home = useTrack(engine,party,enabled)
   const rival = useTrack(engine,battle,enabled && music===battle)
+  const finale = useTrack(engine,celebration,enabled && Boolean(story))
   const inBattle = story && music===battle
   const ready = story && (!inBattle || rival)
-  useMusic(inBattle && rival ? rival : home,story,ready ? .21 : .09)
+  const current = inBattle && rival ? rival : home
+  const track = story?.last && finale ? finale : current
+  useMusic(track,story,story?.last ? .14 : ready ? .21 : .09)
 
   function cue(kind) {
     const audio = engine.current

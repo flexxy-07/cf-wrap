@@ -285,7 +285,7 @@ test('rival intro keeps both long handles visible and allows cancel',async({page
   await expect(page.locator('#rival')).toHaveValue(handles[1])
 })
 test('face-off crowns a round winner and keeps the overall scoring separate',async({page})=>{
-  await monitorAudio(page)
+  const level=await monitorAudio(page)
   await mock(page,true)
   await page.getByText('+ Add a rival').click()
   await page.locator('#rival').fill('rival')
@@ -311,6 +311,7 @@ test('face-off crowns a round winner and keeps the overall scoring separate',asy
   for(let i=0;i<10;i++) await page.keyboard.press('ArrowRight')
   await expect(page.locator('canvas')).toBeVisible()
   await expect.poll(latestCue).toBeCloseTo(1.12)
+  await checkScoreMusic(page,level)
 })
 for (const dual of [false,true]) {
   test((dual?'rival':'solo')+' playback advances, pauses and stops on the scorecard',async({page})=>{
@@ -384,6 +385,16 @@ test('touch hold never selects or skips and a tap advances once',async({browser}
   await expect(page.locator('h2')).toHaveText('Solved')
   await page.close()
 })
+async function checkScoreMusic(page,level){
+  await expect.poll(()=>page.evaluate(()=>{
+    const current=window.tracks.at(-1)
+    return window.tracks.length>1 && !current.ended &&
+      window.tracks.slice(0,-1).every(t=>t.ended && t.buffer!==current.buffer)
+  })).toBe(true)
+  await expect.poll(level).toBeGreaterThan(.12)
+  expect(await level()).toBeLessThan(.15)
+}
+
 async function monitorAudio(page){
   await page.addInitScript(()=>{
     window.cues = []
@@ -457,7 +468,7 @@ test('a muted rival launch plays battle music on enable and switches back to sol
   await expect.poll(level).toBeGreaterThan(.1)
   expect(await page.evaluate(()=>window.tracks.slice(-2).map(t=>Math.round(t.buffer.duration)))).toEqual([16,20])
 })
-test('music loops across cards, respects pause and mute, and ends at the scorecard',async({page})=>{
+test('music loops across cards, respects pause and mute, and transitions to scorecard music',async({page})=>{
   const level=await monitorAudio(page)
   await page.emulateMedia({reducedMotion:'reduce'})
   await mock(page)
@@ -488,8 +499,15 @@ test('music loops across cards, respects pause and mute, and ends at the scoreca
   expect(await page.evaluate(()=>window.tracks.filter(t=>!t.ended).length)).toBe(1)
   for(let i=0;i<7;i++) await page.keyboard.press('ArrowRight')
   await expect(page.locator('canvas')).toBeVisible()
-  await expect.poll(()=>page.evaluate(()=>window.tracks.at(-1).ended)).toBe(true)
+  await checkScoreMusic(page,level)
+  await page.getByRole('button',{name:'Mute sounds'}).click()
+  await expect.poll(level).toBeLessThan(.001)
+  await page.getByRole('button',{name:'Enable sounds'}).click()
+  await expect.poll(level).toBeGreaterThan(.12)
   expect(await page.evaluate(()=>window.cues.at(-1)[1])).toBe(1)
   await page.locator('canvas').click()
   await expect(page.getByText('Save scorecard ↓')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(level).toBeGreaterThan(.18)
+  await expect.poll(()=>page.evaluate(()=>window.tracks.at(-2).ended)).toBe(true)
 })
