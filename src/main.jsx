@@ -29,7 +29,7 @@ function Home({start,sound}) {
   }
   async function submit(e) {
     e.preventDefault()
-    sound.unlock()
+    sound.prepare(dual)
     const handle = e.currentTarget.elements.player.value.trim()
     const rival = e.currentTarget.elements.rival?.value.trim()
     fields.current = {handle,rival}

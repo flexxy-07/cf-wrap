@@ -396,7 +396,7 @@ async function monitorAudio(page){
     return track.nextNode.gain.value * track.nextNode.nextNode.gain.value
   })
 }
-test('rival music can start after a muted launch and stops on exit',async({page})=>{
+test('a muted rival launch plays battle music on enable and switches back to solo on replay',async({page})=>{
   const level=await monitorAudio(page)
   await mock(page)
   await page.getByRole('button',{name:'Mute sounds'}).click()
@@ -409,6 +409,12 @@ test('rival music can start after a muted launch and stops on exit',async({page}
   await expect.poll(level).toBeGreaterThan(.1)
   await page.keyboard.press('Escape')
   await expect.poll(()=>page.evaluate(()=>window.tracks[0].ended)).toBe(true)
+  expect(await page.evaluate(()=>window.tracks[0].buffer.duration)).toBeCloseTo(16)
+  await page.locator('#player').fill('mock_user')
+  await page.locator('form .primary').click()
+  await expect(page.locator('h2')).toHaveText('Submissions')
+  await expect.poll(level).toBeGreaterThan(.1)
+  expect(await page.evaluate(()=>window.tracks.map(t=>Math.round(t.buffer.duration)))).toEqual([16,20])
 })
 test('music loops across cards, respects pause and mute, and ends at the scorecard',async({page})=>{
   const level=await monitorAudio(page)

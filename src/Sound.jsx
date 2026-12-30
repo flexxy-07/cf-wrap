@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import chime from './achievement.wav'
 import party from './party.mp3'
+import battle from './battle.mp3'
 
 // Keep the same beat across card changes and mute toggles.
 export function useStoryMusic(track, last, paused, holding) {
@@ -40,7 +41,8 @@ export function useStoryMusic(track, last, paused, holding) {
 }
 
 export function useSound() {
-  const [track,setTrack] = useState(null)
+  const [music,setMusic] = useState(null)
+  const [tracks,setTracks] = useState({})
   const engine = useRef(null)
   const [enabled,setEnabled] = useState(true)
 
@@ -51,19 +53,33 @@ export function useSound() {
         const context = new AudioContext()
         const output = context.createGain()
         output.connect(context.destination)
-        const audio = {context,output,buffer:null}
-        engine.current = audio
         const load = url=>fetch(url,{credentials:'omit'})
           .then(response=>response.arrayBuffer())
           .then(bytes=>context.decodeAudioData(bytes))
+        const audio = {context,output,load,buffer:null}
+        engine.current = audio
         load(chime).then(buffer=>{audio.buffer=buffer}).catch(()=>{})
-        load(party).then(buffer=>setTrack({context,output,buffer})).catch(()=>{})
       }
       engine.current.context.resume().catch(()=>{})
     } catch {
       // Audio may be disabled by the browser.
     }
   }
+
+  function prepare(dual) {
+    setMusic(dual ? battle : party)
+    if (enabled) unlock()
+  }
+
+  const track = tracks[music]
+  // Decode only the selected soundtrack. A late download stays keyed to its mode.
+  useEffect(()=>{
+    if (!enabled || !music || track || !engine.current) return
+    const {context,output,load} = engine.current
+    load(music).then(buffer=>{
+      setTracks(previous=>({...previous,[music]:{context,output,buffer}}))
+    }).catch(()=>{})
+  },[enabled,music,track])
 
   function cue(kind) {
     const audio = engine.current
@@ -102,7 +118,7 @@ export function useSound() {
     }
     setEnabled(!enabled)
   }
-  return {track,enabled,toggle,cue,unlock:()=>{if(enabled) unlock()}}
+  return {track,enabled,toggle,cue,prepare}
 }
 
 export function SoundButton({sound}) {
