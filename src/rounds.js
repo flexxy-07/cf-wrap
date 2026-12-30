@@ -45,7 +45,7 @@ export function roundResult(title,players) {
   if (values.includes(null)) return {rule,label:'No contest',line:title==='Heartbreak'?'Both players need a rated contest.':title==='Comfort food'?'Both players need tag data.':'A problem rating is missing.'}
   if (values[0]===values[1]) {
     const clean = title==='Time limit exceeded' && !values[0]
-    return {rule,label:'Draw',line:clean?'Two clean runs. The clock takes the L.':tie}
+    return {rule,draw:true,label:'Draw',line:clean?'Two clean runs. The clock takes the L.':tie}
   }
   const winner = (lower ? values[0]<values[1] : values[0]>values[1]) ? 0 : 1
   const loser = 1-winner

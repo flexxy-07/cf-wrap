@@ -12,6 +12,7 @@ import './style.css'
 import './motion.css'
 import Art from './Art'
 import CardArt from './CardArt'
+import { matchup } from './stats'
 import { load } from './api'
 import { storyDecks, descriptions, missingDetail } from './cards'
 
@@ -20,6 +21,7 @@ function Home({ start, sound }) {
   const dialog = useRef()
   const [error, setError] = useState('')
   const [loadingHandles, setLoadingHandles] = useState(null)
+  useStoryMusic(sound.home, Boolean(loadingHandles), false, false, .09)
   const active = useRef()
   const fields = useRef({})
   function cancel() {
@@ -216,12 +218,17 @@ function Story({ players, reset, sound }) {
   }
   const last = index === deck.length
   useStoryMusic(sound.track, last, paused, holding)
-  useEffect(() => {
-    sound.cue(last ? 'finish' : index === 0 && direction === 'forward' ? 'start' : direction)
-  }, [index])
   const title = deck[index]?.find(Boolean)[0]
   const dual = players.length === 2
   const round = dual && !last ? roundResult(title, players) : null
+  useEffect(() => {
+    if (last) {
+      if (!dual) sound.cue('finish')
+      else sound.cue(matchup(...players).result ? 'victory' : 'tie')
+    } else if (round?.winner != null) sound.cue('win')
+    else if (round?.draw) sound.cue('tie')
+    else sound.cue(index === 0 && direction === 'forward' ? 'start' : direction)
+  }, [index])
   useEffect(() => {
     function key(e) {
       if (e.key === 'ArrowRight') move(1)
